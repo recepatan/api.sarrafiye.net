@@ -209,7 +209,7 @@
   <div class="container">
     <div class="card">
       <h1 id="pageTitle">Altın Fiyat Arşivi</h1>
-      <p class="subtitle">İl seçin ve grafiğini incelemek istediğiniz ürünün veya KUR satırının üzerine tıklayın.</p>
+      <p class="subtitle">İl seçin ve grafiğini incelemek istediğiniz ürünün veya Kur satırının üzerine tıklayın.</p>
 
       <div class="filter-box">
         <!-- Şehir Seçim Kutusu -->
@@ -351,7 +351,6 @@
       try {
         const urlParams = getUrlParams();
         
-        // Sadece ilk yüklemede ve kullanıcı elle değiştirmemişse URL'den şehri al
         if (!isUserSelect && urlParams.il && Array.from(citySelect.options).some(o => o.value === urlParams.il)) {
           citySelect.value = urlParams.il;
         }
@@ -365,14 +364,12 @@
         statusDiv.className = 'status-msg';
         statusDiv.innerText = `${cityNameCapitalized} ili verileri yükleniyor...`;
 
-        // 1. Arşiv Verisini Çek (Sadece tek seferlik)
         if (!archiveData) {
           const archiveRes = await fetch('https://api.sarrafiye.net/altin_arsiv.json');
           if (!archiveRes.ok) throw new Error('Arşiv verisi alınamadı.');
           archiveData = await archiveRes.json();
         }
 
-        // 2. Seçilen İlin Sheets Verisini Çek
         multipliers = await loadSheetData(selectedCity);
 
         if (!multipliers || Object.keys(multipliers).length === 0) {
@@ -381,7 +378,6 @@
 
         datePicker.disabled = false;
 
-        // Tarih Belirleme
         let targetDate = datePicker.value;
         if (!targetDate) {
           if (urlParams.tarih) {
@@ -445,12 +441,12 @@
         const cityName = citySelect.options[citySelect.selectedIndex].text;
         priceTableBody.innerHTML = '';
 
-        // 1. HAM "KUR" SATIRI
+        // 1. HAM "KUR" SATIRI (Sadece "Kur" yazıldı)
         const kurTr = document.createElement('tr');
         kurTr.className = 'kur-row';
         if (selectedProductKey === 'KUR') kurTr.classList.add('active-row');
         kurTr.innerHTML = `
-          <td class="product-name">KUR (${cityName} Ham Has Altın)</td>
+          <td class="product-name">Kur</td>
           <td class="price-buy">${fmt(rawBuy)} TL</td>
           <td class="price-sell">${fmt(rawSell)} TL</td>
         `;
@@ -534,7 +530,7 @@
       let satisData = [];
 
       if (selectedProductKey === 'KUR') {
-        productName = `KUR (${cityName} Ham Has Altın)`;
+        productName = "Kur";
         alisData = sliceData.map(item => parseFloat(String(item.alis || item.buy || item.Alis || 0).replace(',', '.')));
         satisData = sliceData.map(item => parseFloat(String(item.satis || item.sell || item.Satis || 0).replace(',', '.')));
       } else {

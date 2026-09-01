@@ -3,7 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <!-- Dinamik SEO Etiketleri -->
   <title>İl İl Altın Fiyat Arşivi | Sarrafiye.net</title>
+  <meta name="description" id="metaDescription" content="İllere göre geçmişten günümüze altın fiyatı arşivi. Günlük ve geçmiş altın alış satış fiyatlarını inceleyin.">
+  <link rel="canonical" id="canonicalUrl" href="https://sarrafiye.net/altin-arsivi">
+
+  <!-- Open Graph / Sosyal Medya Etiketleri -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" id="ogTitle" content="İl İl Altın Fiyat Arşivi | Sarrafiye.net">
+  <meta property="og:description" id="ogDescription" content="İllere göre geçmişten günümüze altın fiyatı arşivi. Günlük ve geçmiş altın alış satış fiyatlarını inceleyin.">
+  <meta property="og:url" id="ogUrl" content="https://sarrafiye.net/altin-arsivi">
+
   <!-- Chart.js Kütüphanesi -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -300,11 +311,52 @@
       };
     }
 
+    // SEO Meta ve Document Title Alanlarını Güncelleyen Fonksiyon
+    function updateSeoMeta(cityName, isoDate) {
+      let formattedDate = "";
+      if (isoDate) {
+        const parts = isoDate.split('-');
+        if (parts.length === 3) {
+          formattedDate = `${parts[2]}.${parts[1]}.${parts[0]}`;
+        }
+      }
+
+      const dateSuffix = formattedDate ? ` (${formattedDate})` : '';
+      
+      const newTitle = `${cityName} Altın Fiyat Arşivi${dateSuffix} | Sarrafiye.net`;
+      const newDesc = `${cityName} ili ${formattedDate ? formattedDate + ' tarihli ' : ''}altın fiyatı arşivi, ziynet, gram, çeyrek altın alış-satış fiyatları ve geçmiş fiyat grafik analizi.`;
+      const currentUrl = window.location.href;
+
+      // 1. Title Güncelleme
+      document.title = newTitle;
+
+      // 2. Meta Description Güncelleme
+      const metaDesc = document.getElementById('metaDescription');
+      if (metaDesc) metaDesc.setAttribute('content', newDesc);
+
+      // 3. Open Graph Güncelleme
+      const ogTitle = document.getElementById('ogTitle');
+      if (ogTitle) ogTitle.setAttribute('content', newTitle);
+
+      const ogDesc = document.getElementById('ogDescription');
+      if (ogDesc) ogDesc.setAttribute('content', newDesc);
+
+      const ogUrl = document.getElementById('ogUrl');
+      if (ogUrl) ogUrl.setAttribute('content', currentUrl);
+
+      // 4. Canonical Link Güncelleme
+      const canonical = document.getElementById('canonicalUrl');
+      if (canonical) canonical.setAttribute('href', currentUrl);
+    }
+
     function updateUrlParams(il, tarih) {
       const url = new URL(window.location);
       if (il) url.searchParams.set('il', il);
       if (tarih) url.searchParams.set('tarih', tarih);
       window.history.pushState({}, '', url);
+
+      const cityNameCapitalized = citySelect.options[citySelect.selectedIndex].text;
+      updateSeoMeta(cityNameCapitalized, tarih);
     }
 
     function parseGoogleSheetsData(values) {
@@ -441,7 +493,7 @@
         const cityName = citySelect.options[citySelect.selectedIndex].text;
         priceTableBody.innerHTML = '';
 
-        // 1. HAM "KUR" SATIRI (Sadece "Kur" yazıldı)
+        // 1. HAM "KUR" SATIRI
         const kurTr = document.createElement('tr');
         kurTr.className = 'kur-row';
         if (selectedProductKey === 'KUR') kurTr.classList.add('active-row');

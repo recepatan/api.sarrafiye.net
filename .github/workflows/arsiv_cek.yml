@@ -1,9 +1,9 @@
 name: Harem Altin Arsiv Cekici
 
 on:
-  workflow_dispatch: # Manuel tetikleme (İlk arşivi çekmek için)
+  workflow_dispatch: # Manuel çalıştırma
   schedule:
-    - cron: '55 20 * * *' # Her gün gece 23:55 TSİ (Otomatik yeni gün ekleme)
+    - cron: '55 20 * * *' # Her gün gece 23:55 TSİ
 
 jobs:
   fetch-gold-data:
@@ -28,59 +28,72 @@ jobs:
           import json
           import os
 
-          url = 'https://www.haremaltin.com/gecmis-kurlar?tip=1'
-          headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}
+          # Form verisi ile direkt kurlar endpoint'ine istek gönderme
+          url = 'https://www.haremaltin.com/gecmis-kurlar'
           
-          res = requests.get(url, headers=headers)
-          soup = BeautifulSoup(res.content, 'html.parser')
-          
-          archive = []
-          # Eğer önceden kalma dosya varsa oku
-          if os.path.exists('altin_arsiv.json'):
-              try:
-                  with open('altin_arsiv.json', 'r', encoding='utf-8') as f:
-                      archive = json.load(f)
-              except:
-                  archive = []
+          headers = {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+              'X-Requested-With': 'XMLHttpRequest',
+              'Referer': 'https://www.haremaltin.com/gecmis-kurlar?tip=1'
+          }
 
-          # Sayfadaki ALTIN tablosunu tara
-          tables = soup.find_all('table')
-          existing_dates = {item['tarih'] for item in archive}
-          
-          new_count = 0
-          for table in tables:
-              rows = table.find_all('tr')
+          payload = {
+              'tip': '1'
+          }
+
+          archive = []
+
+          try:
+              # Hem POST hem GET isteği ile HTML verisini almayı dene
+              res = requests.post(url, data=payload, headers=headers, timeout=15)
+              if res.status_code != 200 or len(res.text) < 500:
+                  res = requests.get('https://www.haremaltin.com/gecmis-kurlar?tip=1', headers=headers, timeout=15)
+              
+              soup = BeautifulSoup(res.content, 'html.parser')
+              
+              # Sayfadaki tüm satırları tara
+              rows = soup.find_all('tr')
+              
               for row in rows:
                   cols = row.find_all('td')
                   if len(cols) >= 3:
-                      # Sadece ALTIN içeren veya tarih/alış/satış sütunları olan satırlar
                       tarih_text = cols[0].text.strip()
                       alis_text = cols[1].text.strip().replace('.', '').replace(',', '.')
                       satis_text = cols[2].text.strip().replace('.', '').replace(',', '.')
                       
                       try:
-                          # Tarihten yıl bilgisini ayıkla (Örn: 15.05.2021 veya 2021-05-15)
-                          yil = int(tarih_text.split('.')[-1]) if '.' in tarih_text else int(tarih_text.split('-')[0])
-                          
-                          # 2020 ve sonrası kontrolü
-                          if yil >= 2020 and tarih_text not in existing_dates:
+                          # Tarihten yılı kontrol et
+                          if '.' in tarih_text:
+                              parts = tarih_text.split('.')
+                              yil = int(parts[-1])
+                          elif '-' in tarih_text:
+                              parts = tarih_text.split('-')
+                              yil = int(parts[0]) if len(parts[0]) == 4 else int(parts[-1])
+                          else:
+                              continue
+
+                          if yil >= 2020:
                               archive.append({
                                   'tarih': tarih_text,
                                   'alis': float(alis_text),
                                   'satis': float(satis_text)
                               })
-                              existing_dates.add(tarih_text)
-                              new_count += 1
                       except (ValueError, IndexError):
                           continue
 
-          # Tarihe göre kronolojik sırala
-          archive.sort(key=lambda x: x['tarih'])
+          except Exception as e:
+              print(f'Hata olustu: {e}')
 
-          with open('altin_arsiv.json', 'w', encoding='utf-8') as f:
-              json.dump(archive, f, ensure_ascii=False, indent=2)
-
-          print(f'{new_count} adet yeni veri eklendi. Toplam kayıt: {len(archive)}')
+          # Eğer çekilen veri varsa tarih sırasına diz ve kaydet
+          if archive:
+              # Tarihe göre sıralama (Eskiden yeniye)
+              archive.reverse()
+              
+              with open('altin_arsiv.json', 'w', encoding='utf-8') as f:
+                  json.dump(archive, f, ensure_ascii=False, indent=2)
+              print(f'Basariyla {len(archive)} adet kayit eklendi.')
+          else:
+              print('Veri bulunamadi veya baglanti saglanamadi.')
           "
 
       - name: Değişiklikleri GitHub'a Kaydet

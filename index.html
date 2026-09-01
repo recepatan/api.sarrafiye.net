@@ -215,13 +215,20 @@
         <!-- Şehir Seçim Kutusu -->
         <select id="citySelect">
           <option value="bingol">Bingöl</option>
-          <option value="ankara">Ankara</option>
-          <option value="sanliurfa">Şanlıurfa</option>
+          <option value="amasya">Amasya</option>
+          <option value="adana">Adana</option>
           <option value="bursa">Bursa</option>
-          <option value="istanbul">İstanbul</option>
-          <option value="izmir">İzmir</option>
           <option value="diyarbakir">Diyarbakır</option>
           <option value="elazig">Elazığ</option>
+          <option value="erzurum">Erzurum</option>
+          <option value="mus">Muş</option>
+          <option value="batman">Batman</option>
+          <option value="sanliurfa">Şanlıurfa</option>
+          <option value="kapalicarsi">Kapalıçarşı</option>
+          <option value="malatya">Malatya</option>
+          <option value="kirikkale">Kırıkkale</option>
+          <option value="mardin">Mardin</option>
+          <option value="van">Van</option>
         </select>
 
         <!-- Tarih Seçim Kutusu -->
@@ -270,7 +277,7 @@
     let priceChart = null;
     let currentRecordIndex = -1;
     let currentRange = 'month';
-    let selectedProductKey = 'KUR'; // Varsayılan seçim KUR
+    let selectedProductKey = 'KUR';
 
     const citySelect = document.getElementById('citySelect');
     const datePicker = document.getElementById('datePicker');
@@ -285,7 +292,6 @@
       return Math.round(n).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     }
 
-    // URL Parametrelerini okuma ve güncelleme
     function getUrlParams() {
       const params = new URLSearchParams(window.location.search);
       return {
@@ -301,7 +307,6 @@
       window.history.pushState({}, '', url);
     }
 
-    // Sheets Katsayılarını Ayrıştırma
     function parseGoogleSheetsData(values) {
       if (!values || !Array.isArray(values)) return null;
 
@@ -316,7 +321,6 @@
           const keyName = ad.trim();
           const cleanKey = keyName.toLowerCase();
 
-          // Sheets'teki kur, fark, dolar vb. ürün harici satırları atla
           if (['kur', 'fark', 'dolar', 'euro', 'ons', 'ürün adı'].includes(cleanKey)) continue;
 
           if (!isNaN(mAl) && !isNaN(mSat)) {
@@ -332,7 +336,6 @@
       return products;
     }
 
-    // Sheet Verisini Çekme
     async function loadSheetData(city) {
       const d = new Date();
       const sheetUrl = `https://sheets.googleapis.com/v4/spreadsheets/1M6jmgsZh3F7Oh_kM1fSwqPWmwiLpgZGjNR1MBR7SNF8/values/${city}!A1:C22?key=AIzaSyBCKfs_Vt3vyrPo54bOo68kGpe390Lom3A&t=${d.getTime()}`;
@@ -344,12 +347,12 @@
       return parseGoogleSheetsData(sheetJson.values);
     }
 
-    // Sayfa Başlatma
-    async function initData() {
+    async function initData(isUserSelect = false) {
       try {
         const urlParams = getUrlParams();
         
-        if (urlParams.il && Array.from(citySelect.options).some(o => o.value === urlParams.il)) {
+        // Sadece ilk yüklemede ve kullanıcı elle değiştirmemişse URL'den şehri al
+        if (!isUserSelect && urlParams.il && Array.from(citySelect.options).some(o => o.value === urlParams.il)) {
           citySelect.value = urlParams.il;
         }
 
@@ -362,14 +365,14 @@
         statusDiv.className = 'status-msg';
         statusDiv.innerText = `${cityNameCapitalized} ili verileri yükleniyor...`;
 
-        // 1. Arşivi Yükle
+        // 1. Arşiv Verisini Çek (Sadece tek seferlik)
         if (!archiveData) {
           const archiveRes = await fetch('https://api.sarrafiye.net/altin_arsiv.json');
           if (!archiveRes.ok) throw new Error('Arşiv verisi alınamadı.');
           archiveData = await archiveRes.json();
         }
 
-        // 2. Sheets Verisini Yükle
+        // 2. Seçilen İlin Sheets Verisini Çek
         multipliers = await loadSheetData(selectedCity);
 
         if (!multipliers || Object.keys(multipliers).length === 0) {
@@ -378,17 +381,19 @@
 
         datePicker.disabled = false;
 
-        // Tarihi belirle
-        let targetDate = '';
-        if (urlParams.tarih) {
-          targetDate = urlParams.tarih;
-        } else if (archiveData.length > 0) {
-          const lastIndex = archiveData.length - 1;
-          const rawDate = archiveData[lastIndex].tarih || archiveData[lastIndex].date || archiveData[lastIndex].Tarih;
-          targetDate = normalizeToISO(rawDate);
+        // Tarih Belirleme
+        let targetDate = datePicker.value;
+        if (!targetDate) {
+          if (urlParams.tarih) {
+            targetDate = urlParams.tarih;
+          } else if (archiveData.length > 0) {
+            const lastIndex = archiveData.length - 1;
+            const rawDate = archiveData[lastIndex].tarih || archiveData[lastIndex].date || archiveData[lastIndex].Tarih;
+            targetDate = normalizeToISO(rawDate);
+          }
+          datePicker.value = targetDate;
         }
 
-        datePicker.value = targetDate;
         updateUrlParams(selectedCity, targetDate);
         handleDateChange(targetDate);
 
@@ -420,7 +425,6 @@
       ];
     }
 
-    // Tarih veya Şehir Değişimini İşle
     function handleDateChange(selectedDate) {
       if (!archiveData || !multipliers) return;
 
@@ -435,14 +439,13 @@
       if (currentRecordIndex !== -1) {
         const record = archiveData[currentRecordIndex];
         
-        // HAM ARŞİV VERİSİ (SAF HAS ALTIN)
         const rawBuy = parseFloat(String(record.alis || record.buy || record.Alis || 0).replace(',', '.'));
         const rawSell = parseFloat(String(record.satis || record.sell || record.Satis || 0).replace(',', '.'));
 
         const cityName = citySelect.options[citySelect.selectedIndex].text;
         priceTableBody.innerHTML = '';
 
-        // 1. EN ÜSTE DOĞRUDAN ARŞİVDEN GELEN SAF "KUR" SATIRI
+        // 1. HAM "KUR" SATIRI
         const kurTr = document.createElement('tr');
         kurTr.className = 'kur-row';
         if (selectedProductKey === 'KUR') kurTr.classList.add('active-row');
@@ -452,7 +455,6 @@
           <td class="price-sell">${fmt(rawSell)} TL</td>
         `;
 
-        // KUR Satırına Tıklama Olayı (Grafiği Ham Veriyle Çizdirir)
         kurTr.addEventListener('click', () => {
           document.querySelectorAll('#priceTableBody tr').forEach(r => r.classList.remove('active-row'));
           kurTr.classList.add('active-row');
@@ -532,12 +534,10 @@
       let satisData = [];
 
       if (selectedProductKey === 'KUR') {
-        // KUR SEÇİLİYSE: DOĞRUDAN ARŞİVDEKİ HAM HAS ALTIN DİZİSİ
         productName = `KUR (${cityName} Ham Has Altın)`;
         alisData = sliceData.map(item => parseFloat(String(item.alis || item.buy || item.Alis || 0).replace(',', '.')));
         satisData = sliceData.map(item => parseFloat(String(item.satis || item.sell || item.Satis || 0).replace(',', '.')));
       } else {
-        // NORMAL ÜRÜN SEÇİLİYSE: HAM ARŞİV * KATSAYI
         const selectedProd = multipliers[selectedProductKey];
         if (!selectedProd) return;
         
@@ -619,20 +619,21 @@
       });
     }
 
-    // Olay Dinleyicileri
+    // Kullanıcı Şehir Seçtiğinde
     citySelect.addEventListener('change', () => {
-      initData();
+      initData(true);
     });
 
+    // Kullanıcı Tarih Seçtiğinde
     datePicker.addEventListener('change', (e) => {
       handleDateChange(e.target.value);
     });
 
     window.addEventListener('popstate', () => {
-      initData();
+      initData(false);
     });
 
-    initData();
+    initData(false);
   </script>
 </body>
 </html>

@@ -1,0 +1,92 @@
+name: Harem Altin Arsiv Cekici
+
+on:
+  workflow_dispatch: # Manuel tetikleme (İlk arşivi çekmek için)
+  schedule:
+    - cron: '55 20 * * *' # Her gün gece 23:55 TSİ (Otomatik yeni gün ekleme)
+
+jobs:
+  fetch-gold-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu Klonla
+        uses: actions/checkout@v3
+
+      - name: Python Ortamı Kur
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Gerekli Paketleri Yükle
+        run: pip install requests beautifulsoup4
+
+      - name: Verileri Çek ve JSON Oluştur
+        run: |
+          python -c "
+          import requests
+          from bs4 import BeautifulSoup
+          import json
+          import os
+
+          url = 'https://www.haremaltin.com/gecmis-kurlar?tip=1'
+          headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}
+          
+          res = requests.get(url, headers=headers)
+          soup = BeautifulSoup(res.content, 'html.parser')
+          
+          archive = []
+          # Eğer önceden kalma dosya varsa oku
+          if os.path.exists('altin_arsiv.json'):
+              try:
+                  with open('altin_arsiv.json', 'r', encoding='utf-8') as f:
+                      archive = json.load(f)
+              except:
+                  archive = []
+
+          # Sayfadaki ALTIN tablosunu tara
+          tables = soup.find_all('table')
+          existing_dates = {item['tarih'] for item in archive}
+          
+          new_count = 0
+          for table in tables:
+              rows = table.find_all('tr')
+              for row in rows:
+                  cols = row.find_all('td')
+                  if len(cols) >= 3:
+                      # Sadece ALTIN içeren veya tarih/alış/satış sütunları olan satırlar
+                      tarih_text = cols[0].text.strip()
+                      alis_text = cols[1].text.strip().replace('.', '').replace(',', '.')
+                      satis_text = cols[2].text.strip().replace('.', '').replace(',', '.')
+                      
+                      try:
+                          # Tarihten yıl bilgisini ayıkla (Örn: 15.05.2021 veya 2021-05-15)
+                          yil = int(tarih_text.split('.')[-1]) if '.' in tarih_text else int(tarih_text.split('-')[0])
+                          
+                          # 2020 ve sonrası kontrolü
+                          if yil >= 2020 and tarih_text not in existing_dates:
+                              archive.append({
+                                  'tarih': tarih_text,
+                                  'alis': float(alis_text),
+                                  'satis': float(satis_text)
+                              })
+                              existing_dates.add(tarih_text)
+                              new_count += 1
+                      except (ValueError, IndexError):
+                          continue
+
+          # Tarihe göre kronolojik sırala
+          archive.sort(key=lambda x: x['tarih'])
+
+          with open('altin_arsiv.json', 'w', encoding='utf-8') as f:
+              json.dump(archive, f, ensure_ascii=False, indent=2)
+
+          print(f'{new_count} adet yeni veri eklendi. Toplam kayıt: {len(archive)}')
+          "
+
+      - name: Değişiklikleri GitHub'a Kaydet
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add altin_arsiv.json
+          git commit -m "Altın arşivi güncellendi: $(date +'%Y-%m-%d')" || exit 0
+          git push

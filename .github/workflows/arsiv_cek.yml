@@ -28,14 +28,23 @@ jobs:
           import json
           import os
 
-          url = 'https://www.haremaltin.com/gecmis-kurlar?tip=1'
+          # Harem Altın AJAX endpoint'i
+          url = 'https://www.haremaltin.com/dashboard/ajax/gecmis-kurlar'
+          
           headers = {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+              'X-Requested-With': 'XMLHttpRequest',
+              'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+              'Referer': 'https://www.haremaltin.com/gecmis-kurlar?tip=1'
+          }
+
+          payload = {
+              'tip': '1'
           }
 
           archive = []
 
-          # Var olan dosyayı yükle (üzerine güncel verileri eklemek için)
+          # Mevcut dosyayı yükle
           if os.path.exists('altin_arsiv.json'):
               try:
                   with open('altin_arsiv.json', 'r', encoding='utf-8') as f:
@@ -46,47 +55,52 @@ jobs:
           existing_dates = {item['tarih'] for item in archive}
 
           try:
-              res = requests.get(url, headers=headers, timeout=15)
-              soup = BeautifulSoup(res.content, 'html.parser')
-              
+              # 1. Öncelik: Doğrudan AJAX POST İsteği
+              response = requests.post(url, data=payload, headers=headers, timeout=15)
+              html_content = response.text
+
+              # Eğer AJAX yanıtı boşsa normal sayfayı çek
+              if not html_content or 'ALTIN' not in html_content:
+                  response = requests.get('https://www.haremaltin.com/gecmis-kurlar?tip=1', headers=headers, timeout=15)
+                  html_content = response.text
+
+              soup = BeautifulSoup(html_content, 'html.parser')
               rows = soup.find_all('tr')
-              
+
               for row in rows:
                   cols = row.find_all('td')
                   if len(cols) >= 4:
-                      # Sütun değerlerini al
+                      # Sütun içeriklerini temizle
                       kur_adi = cols[0].text.strip()
                       
-                      # Sadece ALTIN satırını yakala
-                      if kur_adi == 'ALTIN':
+                      if 'ALTIN' in kur_adi:
                           tarih_text = cols[1].text.strip()
                           alis_text = cols[2].text.strip().replace('.', '').replace(',', '.')
                           satis_text = cols[3].text.strip().replace('.', '').replace(',', '.')
                           
-                          # Tarih formatı kontrolü (Örn: 28-03-2026 veya 28.03.2026)
                           tarih_temiz = tarih_text.replace('.', '-')
                           
-                          if tarih_temiz not in existing_dates:
+                          if tarih_temiz and tarih_temiz not in existing_dates:
                               archive.append({
                                   'tarih': tarih_temiz,
                                   'alis': float(alis_text),
                                   'satis': float(satis_text)
                               })
                               existing_dates.add(tarih_temiz)
-                              print(f'Eklendi: {tarih_temiz} - Alis: {alis_text} - Satis: {satis_text}')
+                              print(f'Başarıyla Çekildi: {tarih_temiz} | Alış: {alis_text} | Satış: {satis_text}')
 
           except Exception as e:
-              print(f'Hata olustu: {e}')
+              print(f'Hata: {e}')
 
           if archive:
-              # Tarihe göre sıralama yap
+              # Tarihe göre sıralama (Eskiden Yeniye)
               archive.sort(key=lambda x: x['tarih'])
               
               with open('altin_arsiv.json', 'w', encoding='utf-8') as f:
                   json.dump(archive, f, ensure_ascii=False, indent=2)
-              print(f'Toplam {len(archive)} adet kayit basariyla kaydedildi.')
+              print(f'İşlem Tamamlandı. Toplam Kayıt Sayısı: {len(archive)}')
           else:
-              print('Veri bulunamadi.')
+              print('Veri çekilemedi. HTML içeriği boş veya yapı değişti.')
           "
 
       - name: Değişiklikleri GitHub'a Kaydet

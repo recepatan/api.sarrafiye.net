@@ -41,8 +41,6 @@ jobs:
                   print(f'Dosya okuma hatasi: {e}')
                   archive = []
 
-          existing_dates = {item['tarih'] for item in archive}
-
           # Google Sheets'ten 'bingol' sekmesinin verilerini çek
           sheet_url = 'https://sheets.googleapis.com/v4/spreadsheets/1M6jmgsZh3F7Oh_kM1fSwqPWmwiLpgZGjNR1MBR7SNF8/values/bingol!A1:C22?key=AIzaSyBCKfs_Vt3vyrPo54bOo68kGpe390Lom3A'
           
@@ -67,7 +65,17 @@ jobs:
                       # Bugünün tarihi arşivde var mı kontrol et ve güncelle / ekle
                       found = False
                       for item in archive:
-                          if item['tarih'] == today_str:
+                          item_tarih = item['tarih']
+                          # Eski formatları da (GG-AA-YYYY) bugünün tarihiyle eşleşebilmesi için kontrol et
+                          normalized_item_date = item_tarih
+                          if '-' in item_tarih and len(item_tarih.split('-')[0]) != 4:
+                              try:
+                                  normalized_item_date = datetime.strptime(item_tarih, '%d-%m-%Y').strftime('%Y-%m-%d')
+                              except:
+                                  pass
+
+                          if normalized_item_date == today_str or item_tarih == today_str:
+                              item['tarih'] = today_str # Standart formata eşitle
                               item['alis'] = kur_alis
                               item['satis'] = kur_satis
                               found = True
@@ -82,8 +90,18 @@ jobs:
                           })
                           print(f'EKLENDI [{today_str}]: Alis: {kur_alis} | Satis: {kur_satis}')
 
-                      # Tarihlere göre kronolojik sırala
-                      archive.sort(key=lambda x: datetime.strptime(x['tarih'], '%Y-%m-%d'))
+                      # Tarih formatlarını güvenli şekilde parse edip sırala
+                      def parse_date(item):
+                          t = item['tarih']
+                          try:
+                              if '-' in t and len(t.split('-')[0]) == 4:
+                                  return datetime.strptime(t, '%Y-%m-%d')
+                              else:
+                                  return datetime.strptime(t, '%d-%m-%Y')
+                          except:
+                              return datetime.min
+
+                      archive.sort(key=parse_date)
 
                       with open('altin_arsiv.json', 'w', encoding='utf-8') as f:
                           json.dump(archive, f, ensure_ascii=False, indent=2)

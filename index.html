@@ -1,1 +1,217 @@
-Test
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Altın Fiyat Arşivi | Sarrafiye.net</title>
+  <style>
+    :root {
+      --bg-color: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --primary: #d97706;
+      --primary-hover: #b45309;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 650px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      color: var(--primary);
+      margin-bottom: 0.5rem;
+    }
+
+    p.subtitle {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+      align-items: center;
+    }
+
+    input[type="date"] {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="date"]:focus {
+      border-color: var(--primary);
+    }
+
+    .results {
+      margin-top: 1rem;
+    }
+
+    .result-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .result-item:last-child {
+      border-bottom: none;
+    }
+
+    .label {
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    .value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--primary-hover);
+    }
+
+    .status-msg {
+      padding: 1.5rem;
+      text-align: center;
+      color: var(--text-muted);
+      background: #f1f5f9;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+
+    .error-msg {
+      color: #dc2626;
+      background: #fef2f2;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="card">
+      <h1>Altın Fiyat Arşivi</h1>
+      <p class="subtitle">Geçmiş tarihli ham altın verilerini inceleyin.</p>
+
+      <div class="search-box">
+        <input type="date" id="datePicker" />
+      </div>
+
+      <div id="status" class="status-msg">Veriler yükleniyor...</div>
+      
+      <div id="results" class="results" style="display: none;">
+        <div class="result-item">
+          <span class="label">Seçilen Tarih</span>
+          <span class="value" id="resDate">-</span>
+        </div>
+        <div class="result-item">
+          <span class="label">Alış Fiyatı</span>
+          <span class="value" id="resAlis">-</span>
+        </div>
+        <div class="result-item">
+          <span class="label">Satış Fiyatı</span>
+          <span class="value" id="resSatis">-</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let archiveData = null;
+
+    const datePicker = document.getElementById('datePicker');
+    const statusDiv = document.getElementById('status');
+    const resultsDiv = document.getElementById('results');
+    const resDate = document.getElementById('resDate');
+    const resAlis = document.getElementById('resAlis');
+    const resSatis = document.getElementById('resSatis');
+
+    // JSON Verisini Çek
+    async function loadArchiveData() {
+      try {
+        const response = await fetch('https://api.sarrafiye.net/altin_arsiv.json');
+        if (!response.ok) throw new Error('Veri çekilemedi.');
+        
+        archiveData = await response.json();
+        
+        statusDiv.innerText = 'Lütfen arşiv verisini görmek için bir tarih seçin.';
+        datePicker.disabled = false;
+        
+        // Varsayılan olarak bugünün tarihini ayarla
+        const today = new Date().toISOString().split('T')[0];
+        datePicker.value = today;
+        handleDateChange(today);
+
+      } catch (err) {
+        statusDiv.className = 'status-msg error-msg';
+        statusDiv.innerText = 'Hata: Arşiv verisi yüklenirken bir sorun oluştu (' + err.message + ')';
+      }
+    }
+
+    // Tarih seçildiğinde veriyi arama
+    function handleDateChange(selectedDate) {
+      if (!archiveData) return;
+
+      // JSON içindeki tarih formatına göre arama yap (YYYY-MM-DD veya DD.MM.YYYY uyumluluğu)
+      const record = archiveData.find(item => {
+        return item.tarih === selectedDate || item.date === selectedDate;
+      });
+
+      if (record) {
+        statusDiv.style.display = 'none';
+        resultsDiv.style.display = 'block';
+
+        resDate.innerText = record.tarih || record.date;
+        resAlis.innerText = (record.alis || record.buy || '-').toLocaleString('tr-TR') + ' TL';
+        resSatis.innerText = (record.satis || record.sell || '-').toLocaleString('tr-TR') + ' TL';
+      } else {
+        resultsDiv.style.display = 'none';
+        statusDiv.style.display = 'block';
+        statusDiv.className = 'status-msg';
+        statusDiv.innerText = selectedDate + ' tarihine ait arşiv kaydı bulunamadı.';
+      }
+    }
+
+    // Event Listener
+    datePicker.addEventListener('change', (e) => {
+      handleDateChange(e.target.value);
+    });
+
+    // Başlat
+    datePicker.disabled = true;
+    loadArchiveData();
+  </script>
+</body>
+</html>

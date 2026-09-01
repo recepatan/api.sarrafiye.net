@@ -213,6 +213,51 @@
       width: 100%;
       height: 350px;
     }
+
+    /* SEO Bilgi Kartı Stilleri */
+    .seo-info-card {
+      margin-top: 2rem;
+      padding: 1.25rem;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+    }
+
+    .seo-info-card h2 {
+      font-size: 1.1rem;
+      color: var(--text-main);
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .seo-info-card p {
+      font-size: 0.92rem;
+      line-height: 1.6;
+      color: #334155;
+      margin-bottom: 0.75rem;
+    }
+
+    .seo-info-card p:last-child {
+      margin-bottom: 0;
+    }
+
+    .seo-stats-badge {
+      display: inline-flex;
+      gap: 1rem;
+      margin-top: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    .seo-stats-badge span strong {
+      color: var(--text-main);
+    }
   </style>
 </head>
 <body>
@@ -278,6 +323,16 @@
         <div class="chart-container">
           <canvas id="priceChart"></canvas>
         </div>
+
+        <!-- SEO DİNAMİK BİLGİ KARTI -->
+        <article class="seo-info-card" id="seoInfoCard">
+          <h2 id="seoCardTitle">📌 Bilgi Kütüphanesi</h2>
+          <p id="seoCardContent">Yükleniyor...</p>
+          <div class="seo-stats-badge" id="seoStatsBadge">
+            <!-- Dinamik Fiyat Özet Verileri -->
+          </div>
+        </article>
+
       </div>
     </div>
   </div>
@@ -297,6 +352,10 @@
     const priceTableBody = document.getElementById('priceTableBody');
     const chartTitle = document.getElementById('chartTitle');
     const pageTitle = document.getElementById('pageTitle');
+
+    const seoCardTitle = document.getElementById('seoCardTitle');
+    const seoCardContent = document.getElementById('seoCardContent');
+    const seoStatsBadge = document.getElementById('seoStatsBadge');
 
     function fmt(n) {
       if (isNaN(n) || n === 0) return "0";
@@ -331,16 +390,18 @@
       return multipliers[selectedProductKey] ? multipliers[selectedProductKey].name : 'Kur';
     }
 
-    // SEO Meta ve Document Title Alanlarını Güncelleyen Fonksiyon
-    function updateSeoMeta(cityName, isoDate) {
-      let formattedDate = "";
-      if (isoDate) {
-        const parts = isoDate.split('-');
-        if (parts.length === 3) {
-          formattedDate = `${parts[2]}.${parts[1]}.${parts[0]}`;
-        }
+    function formatDateTR(isoDate) {
+      if (!isoDate) return "";
+      const parts = isoDate.split('-');
+      if (parts.length === 3) {
+        return `${parts[2]}.${parts[1]}.${parts[0]}`;
       }
+      return isoDate;
+    }
 
+    // SEO Meta, Document Title ve En Alttaki Bilgi Kartını Güncelleyen Fonksiyon
+    function updateSeoMetaAndInfoCard(cityName, isoDate) {
+      const formattedDate = formatDateTR(isoDate);
       const prodName = getSelectedProductName();
       const dateSuffix = formattedDate ? ` (${formattedDate})` : '';
       
@@ -368,6 +429,41 @@
       // 4. Canonical Link Güncelleme
       const canonical = document.getElementById('canonicalUrl');
       if (canonical) canonical.setAttribute('href', currentUrl);
+
+      // 5. EN ALTTAKİ SEO BİLGİ KARTINI GÜNCELLEME
+      updateSeoInfoCardText(cityName, prodName, formattedDate);
+    }
+
+    function updateSeoInfoCardText(cityName, prodName, formattedDate) {
+      if (currentRecordIndex === -1 || !archiveData) return;
+
+      const record = archiveData[currentRecordIndex];
+      const rawBuy = parseFloat(String(record.alis || record.buy || record.Alis || 0).replace(',', '.'));
+      const rawSell = parseFloat(String(record.satis || record.sell || record.Satis || 0).replace(',', '.'));
+
+      let buyPrice = rawBuy;
+      let sellPrice = rawSell;
+
+      if (selectedProductKey !== 'KUR' && multipliers[selectedProductKey]) {
+        buyPrice = rawBuy * multipliers[selectedProductKey].mAl;
+        sellPrice = rawSell * multipliers[selectedProductKey].mSat;
+      }
+
+      const spread = Math.abs(sellPrice - buyPrice);
+
+      seoCardTitle.innerText = `📌 ${cityName} ${prodName} Fiyat Detayları (${formattedDate})`;
+
+      if (selectedProductKey === 'KUR') {
+        seoCardContent.innerText = `${cityName} ili kuyumcu piyasası genel katsayı belirleyicisi olan Kur fiyatı ${formattedDate} tarihi itibarıyla alışta ${fmt(buyPrice)} TL, satışta ise ${fmt(sellPrice)} TL seviyesinden işlem görmüştür. Alış ve satış arasındaki makas aralığı ${fmt(spread)} TL olarak gerçekleşmiştir. Aşağıdaki trend grafiğini kullanarak geçmiş dönemlere ait fiyat değişimlerini analiz edebilirsiniz.`;
+      } else {
+        seoCardContent.innerText = `${cityName} piyasasına özel olarak hesaplanan ${prodName} ürününün ${formattedDate} tarihindeki alış fiyatı ${fmt(buyPrice)} TL, satış fiyatı ise ${fmt(sellPrice)} TL olarak kaydedilmiştir. İlgili tarihte ${prodName} için kuyumcu alış-satış farkı (makas) ${fmt(spread)} TL'dir. Sayfamız üzerinden ${cityName} ili için güncel ve geçmiş fiyat hareketlerini grafik üzerinden filtreleyerek takip edebilirsiniz.`;
+      }
+
+      seoStatsBadge.innerHTML = `
+        <span><strong>Alış:</strong> ${fmt(buyPrice)} TL</span>
+        <span><strong>Satış:</strong> ${fmt(sellPrice)} TL</span>
+        <span><strong>Makas/Fark:</strong> ${fmt(spread)} TL</span>
+      `;
     }
 
     function updateUrlParams(il, tarih, urunKey) {
@@ -385,7 +481,7 @@
       window.history.pushState({}, '', url);
 
       const cityNameCapitalized = citySelect.options[citySelect.selectedIndex].text;
-      updateSeoMeta(cityNameCapitalized, tarih);
+      updateSeoMetaAndInfoCard(cityNameCapitalized, tarih);
     }
 
     function parseGoogleSheetsData(values) {
@@ -553,7 +649,7 @@
 
         priceTableBody.appendChild(kurTr);
 
-        // 2. KATSAYILARLA HESAPLANAN DİĞER ÜRÜNLER (Direkt Sheets Ismi Ile)
+        // 2. KATSAYILARLA HESAPLANAN DİĞER ÜRÜNLER (Direkt Sheets İsmi İle)
         Object.keys(multipliers).forEach(key => {
           const item = multipliers[key];
 

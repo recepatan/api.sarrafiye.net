@@ -17,19 +17,17 @@ jobs:
         with:
           python-version: '3.10'
 
-      - name: Playwright ve Bağımlılıkları Kur
-        run: |
-          pip install playwright beautifulsoup4
-          playwright install chromium
-          playwright install-deps
+      - name: Gerekli Paketleri Yükle
+        run: pip install requests beautifulsoup4
 
-      - name: Gerçek Tarayıcı İle Veriyi Çek ve Kaydet
+      - name: 2020'den Bugüne Tüm Geçmiş Veriyi Çek ve Güncelle
         run: |
           python -c "
-          from playwright.sync_api import sync_playwright
+          import requests
           from bs4 import BeautifulSoup
           import json
           import os
+          from datetime import datetime, timedelta
 
           archive = []
 
@@ -41,12 +39,13 @@ jobs:
               except:
                   archive = []
 
-          # Var olan tarihleri tut
-          existing_dates = {item['tarih'] for item in archive}
+          # Mevcut tarihleri al (Örn: '2026-08-31' veya '31-08-2026')
+          existing_dates = set()
+          for item in archive:
+              t = item['tarih']
+              existing_dates.add(t)
 
           def clean_price(val_str):
-              # Örn: '6.644,3200' veya '6644.3200'
-              # Binlik noktaları temizle, virglü noktaya çevir
               val = val_str.strip()
               if ',' in val and '.' in val:
                   val = val.replace('.', '').replace(',', '.')
@@ -54,57 +53,74 @@ jobs:
                   val = val.replace(',', '.')
               return round(float(val), 2)
 
-          with sync_playwright() as p:
-              browser = p.chromium.launch(headless=True)
-              page = browser.new_page(
-                  user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-              )
+          # Tarih Aralığı: 01.01.2020 - Bugüne kadar
+          start_date = datetime(2020, 1, 1)
+          end_date = datetime.now()
+          
+          headers = {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+              'X-Requested-With': 'XMLHttpRequest',
+              'Referer': 'https://www.haremaltin.com/gecmis-kurlar?tip=1'
+          }
+
+          session = requests.Session()
+          added_count = 0
+          current_date = start_date
+
+          print('2020 yılından bugüne kadarki eksik günler taranıyor...')
+
+          while current_date <= end_date:
+              # Formatlar: Harem Altın isteği için DD-MM-YYYY
+              date_str = current_date.strftime('%d-%m-%Y')
               
-              print('Harem Altın geçmiş kurlar sayfasına bağlanılıyor...')
-              page.goto('https://www.haremaltin.com/gecmis-kurlar?tip=1', wait_until='networkidle', timeout=60000)
-              page.wait_for_timeout(4000)
+              # Eğer bu tarih arşivimizde henüz yoksa çek
+              if date_str not in existing_dates:
+                  url = f'https://www.haremaltin.com/gecmis-kurlar?tip=1&tarih={date_str}'
+                  try:
+                      res = session.get(url, headers=headers, timeout=10)
+                      soup = BeautifulSoup(res.content, 'html.parser')
+                      
+                      rows = soup.find_all('tr')
+                      found = False
+                      for row in rows:
+                          cols = row.find_all('td')
+                          if len(cols) >= 4:
+                              kur_adi = cols[0].text.strip()
+                              if 'ALTIN' in kur_adi:
+                                  alis_text = cols[2].text.strip()
+                                  satis_text = cols[3].text.strip()
+                                  
+                                  alis_float = clean_price(alis_text)
+                                  satis_float = clean_price(satis_text)
+                                  
+                                  archive.append({
+                                      'tarih': date_str,
+                                      'alis': alis_float,
+                                      'satis': satis_float
+                                  })
+                                  existing_dates.add(date_str)
+                                  added_count += 1
+                                  found = True
+                                  print(f'Eklendi [{date_str}]: Alış {alis_float} - Satış {satis_float}')
+                                  break
+                  except Exception as e:
+                      print(f'Hata [{date_str}]: {e}')
               
-              html_content = page.content()
-              browser.close()
-
-          soup = BeautifulSoup(html_content, 'html.parser')
-          rows = soup.find_all('tr')
-
-          for row in rows:
-              cols = row.find_all('td')
-              if len(cols) >= 4:
-                  kur_adi = cols[0].text.strip()
-                  
-                  if 'ALTIN' in kur_adi:
-                      tarih_text = cols[1].text.strip()
-                      alis_text = cols[2].text.strip()
-                      satis_text = cols[3].text.strip()
-                      
-                      tarih_temiz = tarih_text.replace('.', '-')
-                      
-                      try:
-                          alis_float = clean_price(alis_text)
-                          satis_float = clean_price(satis_text)
-                          
-                          # Yeni veriyse veya mevcut kaydı düzeltmek gerekiyorsa güncelle
-                          entry = {
-                              'tarih': tarih_temiz,
-                              'alis': alis_float,
-                              'satis': satis_float
-                          }
-
-                          # Eğer tarih yoksa ekle, varsa güncelle
-                          archive = [item for item in archive if item['tarih'] != tarih_temiz]
-                          archive.append(entry)
-                          print(f'EKLENDİ/GÜNCELLENDİ: {tarih_temiz} | Alış: {alis_float} | Satış: {satis_float}')
-                      except Exception as err:
-                          print(f'Fiyat dönüştürme hatası ({tarih_text}): {err}')
+              current_date += timedelta(days=1)
 
           if archive:
-              archive.sort(key=lambda x: x['tarih'])
+              # Hatalı/Eski bozuk kayıtları (ör: 66443200.0) temizleme ve güncelleme
+              cleaned_archive = []
+              for item in archive:
+                  if item['alis'] < 100000: # Aşırı büyük hatalı değerleri filtrele
+                      cleaned_archive.append(item)
+
+              # Tarihe göre kronolojik sırala (Eskiden yeniye)
+              cleaned_archive.sort(key=lambda x: datetime.strptime(x['tarih'], '%d-%m-%Y'))
+              
               with open('altin_arsiv.json', 'w', encoding='utf-8') as f:
-                  json.dump(archive, f, ensure_ascii=False, indent=2)
-              print(f'İŞLEM TAMAMLANDI. Toplam kayıt: {len(archive)}')
+                  json.dump(cleaned_archive, f, ensure_ascii=False, indent=2)
+              print(f'İŞLEM TAMAMLANDI. Toplam {len(cleaned_archive)} günlük veri JSON olarak kaydedildi. Yeni eklenen: {added_count}')
           "
 
       - name: Değişiklikleri GitHub'a Kaydet
@@ -112,5 +128,5 @@ jobs:
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
           git add altin_arsiv.json
-          git commit -m "Altın arşivi güncellendi: $(date +'%Y-%m-%d')" || exit 0
+          git commit -m "2020'den bugüne tüm arşiv güncellendi: $(date +'%Y-%m-%d')" || exit 0
           git push

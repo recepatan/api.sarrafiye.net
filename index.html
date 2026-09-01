@@ -303,12 +303,32 @@
       return Math.round(n).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     }
 
+    function slugify(text) {
+      if (!text) return '';
+      return text.toString().toLowerCase()
+        .replace(/ğ/g, 'g')
+        .replace(/ü/g, 'u')
+        .replace(/ş/g, 's')
+        .replace(/ı/g, 'i')
+        .replace(/ö/g, 'o')
+        .replace(/ç/g, 'c')
+        .replace(/[^a-z0-9 -]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-');
+    }
+
     function getUrlParams() {
       const params = new URLSearchParams(window.location.search);
       return {
         il: params.get('il'),
-        tarih: params.get('tarih')
+        tarih: params.get('tarih'),
+        urun: params.get('urun')
       };
+    }
+
+    function getSelectedProductName() {
+      if (selectedProductKey === 'KUR') return 'Kur';
+      return multipliers[selectedProductKey] ? multipliers[selectedProductKey].name : 'Kur';
     }
 
     // SEO Meta ve Document Title Alanlarını Güncelleyen Fonksiyon
@@ -321,10 +341,11 @@
         }
       }
 
+      const prodName = getSelectedProductName();
       const dateSuffix = formattedDate ? ` (${formattedDate})` : '';
       
-      const newTitle = `${cityName} Altın Fiyat Arşivi${dateSuffix} | Sarrafiye.net`;
-      const newDesc = `${cityName} ili ${formattedDate ? formattedDate + ' tarihli ' : ''}altın fiyatı arşivi, ziynet, gram, çeyrek altın alış-satış fiyatları ve geçmiş fiyat grafik analizi.`;
+      const newTitle = `${cityName} ${prodName} Fiyat Arşivi${dateSuffix} | Sarrafiye.net`;
+      const newDesc = `${cityName} ili ${prodName} ${formattedDate ? formattedDate + ' tarihli ' : ''}alış-satış fiyatı, canlı katsayı detayları ve geçmiş fiyat trend analizi.`;
       const currentUrl = window.location.href;
 
       // 1. Title Güncelleme
@@ -349,10 +370,18 @@
       if (canonical) canonical.setAttribute('href', currentUrl);
     }
 
-    function updateUrlParams(il, tarih) {
+    function updateUrlParams(il, tarih, urunKey) {
       const url = new URL(window.location);
       if (il) url.searchParams.set('il', il);
       if (tarih) url.searchParams.set('tarih', tarih);
+      
+      if (urunKey && urunKey !== 'KUR') {
+        const prodName = multipliers[urunKey] ? multipliers[urunKey].name : urunKey;
+        url.searchParams.set('urun', slugify(prodName));
+      } else {
+        url.searchParams.delete('urun');
+      }
+
       window.history.pushState({}, '', url);
 
       const cityNameCapitalized = citySelect.options[citySelect.selectedIndex].text;
@@ -428,6 +457,18 @@
           throw new Error('Google Sheets katsayı verisi okunamadı.');
         }
 
+        // URL'den ürün parametresini eşleştirme
+        if (urlParams.urun) {
+          const foundKey = Object.keys(multipliers).find(key => slugify(multipliers[key].name) === urlParams.urun);
+          if (foundKey) {
+            selectedProductKey = foundKey;
+          } else {
+            selectedProductKey = 'KUR';
+          }
+        } else {
+          selectedProductKey = 'KUR';
+        }
+
         datePicker.disabled = false;
 
         let targetDate = datePicker.value;
@@ -442,7 +483,7 @@
           datePicker.value = targetDate;
         }
 
-        updateUrlParams(selectedCity, targetDate);
+        updateUrlParams(selectedCity, targetDate, selectedProductKey);
         handleDateChange(targetDate);
 
       } catch (err) {
@@ -476,7 +517,7 @@
     function handleDateChange(selectedDate) {
       if (!archiveData || !multipliers) return;
 
-      updateUrlParams(citySelect.value, selectedDate);
+      updateUrlParams(citySelect.value, selectedDate, selectedProductKey);
 
       const possibleFormats = formatDateFormats(selectedDate);
       currentRecordIndex = archiveData.findIndex(item => {
@@ -490,7 +531,6 @@
         const rawBuy = parseFloat(String(record.alis || record.buy || record.Alis || 0).replace(',', '.'));
         const rawSell = parseFloat(String(record.satis || record.sell || record.Satis || 0).replace(',', '.'));
 
-        const cityName = citySelect.options[citySelect.selectedIndex].text;
         priceTableBody.innerHTML = '';
 
         // 1. HAM "KUR" SATIRI
@@ -507,12 +547,13 @@
           document.querySelectorAll('#priceTableBody tr').forEach(r => r.classList.remove('active-row'));
           kurTr.classList.add('active-row');
           selectedProductKey = 'KUR';
+          updateUrlParams(citySelect.value, datePicker.value, selectedProductKey);
           renderChart();
         });
 
         priceTableBody.appendChild(kurTr);
 
-        // 2. KATSAYILARLA HESAPLANAN DİĞER ÜRÜNLER
+        // 2. KATSAYILARLA HESAPLANAN DİĞER ÜRÜNLER (Direkt Sheets Ismi Ile)
         Object.keys(multipliers).forEach(key => {
           const item = multipliers[key];
 
@@ -523,7 +564,7 @@
           if (key === selectedProductKey) tr.classList.add('active-row');
 
           tr.innerHTML = `
-            <td class="product-name">${cityName} ${item.name}</td>
+            <td class="product-name">${item.name}</td>
             <td class="price-buy">${fmt(calculatedBuy)} TL</td>
             <td class="price-sell">${fmt(calculatedSell)} TL</td>
           `;
@@ -532,6 +573,7 @@
             document.querySelectorAll('#priceTableBody tr').forEach(r => r.classList.remove('active-row'));
             tr.classList.add('active-row');
             selectedProductKey = key;
+            updateUrlParams(citySelect.value, datePicker.value, selectedProductKey);
             renderChart();
           });
 
@@ -562,7 +604,7 @@
       if (currentRecordIndex === -1 || !archiveData) return;
 
       const cityName = citySelect.options[citySelect.selectedIndex].text;
-      let productName = "";
+      let chartDisplayTitle = "";
       
       let count = 30;
       switch (currentRange) {
@@ -582,14 +624,14 @@
       let satisData = [];
 
       if (selectedProductKey === 'KUR') {
-        productName = "Kur";
+        chartDisplayTitle = `${cityName} Kur Fiyat Trend Grafiği`;
         alisData = sliceData.map(item => parseFloat(String(item.alis || item.buy || item.Alis || 0).replace(',', '.')));
         satisData = sliceData.map(item => parseFloat(String(item.satis || item.sell || item.Satis || 0).replace(',', '.')));
       } else {
         const selectedProd = multipliers[selectedProductKey];
         if (!selectedProd) return;
         
-        productName = `${cityName} ${selectedProd.name}`;
+        chartDisplayTitle = `${cityName} ${selectedProd.name} Fiyat Trend Grafiği`;
         alisData = sliceData.map(item => {
           const raw = parseFloat(String(item.alis || item.buy || item.Alis || 0).replace(',', '.'));
           return raw * selectedProd.mAl;
@@ -600,7 +642,7 @@
         });
       }
 
-      chartTitle.innerText = `${productName} Fiyat Trend Grafiği`;
+      chartTitle.innerText = chartDisplayTitle;
       const ctx = document.getElementById('priceChart').getContext('2d');
 
       if (priceChart) {
@@ -613,7 +655,7 @@
           labels: labels,
           datasets: [
             {
-              label: `${productName} Satış (TL)`,
+              label: `Satış (TL)`,
               data: satisData,
               borderColor: '#d97706',
               backgroundColor: 'rgba(217, 119, 6, 0.1)',
@@ -623,7 +665,7 @@
               pointRadius: sliceData.length > 90 ? 0 : 3
             },
             {
-              label: `${productName} Alış (TL)`,
+              label: `Alış (TL)`,
               data: alisData,
               borderColor: '#2563eb',
               backgroundColor: 'rgba(37, 99, 235, 0.1)',

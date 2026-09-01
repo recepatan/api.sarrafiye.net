@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bingöl Altın Fiyat Arşivi | Sarrafiye.net</title>
+  <title>İl İl Altın Fiyat Arşivi | Sarrafiye.net</title>
   <!-- Chart.js Kütüphanesi -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -59,24 +59,27 @@
       margin-bottom: 1.25rem;
     }
 
-    .search-box {
+    .filter-box {
       display: flex;
       gap: 0.75rem;
       margin-bottom: 1.25rem;
       align-items: center;
+      flex-wrap: wrap;
     }
 
-    input[type="date"] {
+    select, input[type="date"] {
       flex: 1;
+      min-width: 180px;
       padding: 0.75rem 1rem;
       border: 1px solid var(--border);
       border-radius: 8px;
-      font-size: 1rem;
+      font-size: 0.95rem;
       outline: none;
+      background-color: #fff;
       transition: border-color 0.2s;
     }
 
-    input[type="date"]:focus {
+    select:focus, input[type="date"]:focus {
       border-color: var(--primary);
     }
 
@@ -199,14 +202,27 @@
 
   <div class="container">
     <div class="card">
-      <h1 id="dyn-h1">Bingöl Altın Fiyat Arşivi</h1>
-      <p class="subtitle">Grafiğini incelemek istediğiniz ürünün üzerine tıklayın.</p>
+      <h1 id="pageTitle">Altın Fiyat Arşivi</h1>
+      <p class="subtitle">İl seçin ve grafiğini incelemek istediğiniz ürünün üzerine tıklayın.</p>
 
-      <div class="search-box">
+      <div class="filter-box">
+        <!-- Şehir Seçim Kutusu -->
+        <select id="citySelect">
+          <option value="bingol" selected>Bingöl</option>
+          <option value="ankara">Ankara</option>
+          <option value="sanliurfa">Şanlıurfa</option>
+          <option value="bursa">Bursa</option>
+          <option value="istanbul">İstanbul</option>
+          <option value="izmir">İzmir</option>
+          <option value="diyarbakir">Diyarbakır</option>
+          <option value="elazig">Elazığ</option>
+        </select>
+
+        <!-- Tarih Seçim Kutusu -->
         <input type="date" id="datePicker" disabled />
       </div>
 
-      <div id="status" class="status-msg">Google Sheets katsayı verileri ve arşiv yükleniyor...</div>
+      <div id="status" class="status-msg">Google Sheets verileri ve arşiv yükleniyor...</div>
       
       <div id="results" style="display: none;">
         <table class="price-table">
@@ -250,89 +266,97 @@
     let currentRange = 'month';
     let selectedProductKey = '';
 
+    const citySelect = document.getElementById('citySelect');
     const datePicker = document.getElementById('datePicker');
     const statusDiv = document.getElementById('status');
     const resultsDiv = document.getElementById('results');
     const priceTableBody = document.getElementById('priceTableBody');
     const chartTitle = document.getElementById('chartTitle');
+    const pageTitle = document.getElementById('pageTitle');
 
     function fmt(n) {
+      if (isNaN(n) || n === 0) return "0";
       return Math.round(n).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     }
 
-    // Google Sheets API Yanıtını Ayrıştırıcı
+    // Google Sheets API Katsayılarını Okuyucu
     function parseGoogleSheetsData(values) {
       if (!values || !Array.isArray(values)) return null;
 
-      let kAl = 0, kSat = 0, kIdx = -1;
-      
-      // 1. Kur Satırını Bul
+      const products = {};
+
       for (let i = 0; i < values.length; i++) {
-        if (values[i][0] && values[i][0].toLowerCase().trim() === "kur") {
-          kAl = Math.round(parseFloat(values[i][1]) / 10) * 10;
-          kSat = Math.round(parseFloat(values[i][2]) / 10) * 10;
-          kIdx = i;
-          break;
-        }
-      }
-
-      if (kIdx === -1) return null;
-
-      const result = {
-        kur: { name: "Bingöl Altın Kuru", alis: kAl, satis: kSat, isBase: true },
-        products: {}
-      };
-
-      // 2. Ürün Katsayılarını Çek
-      for (let i = kIdx + 1; i < values.length; i++) {
         let ad = values[i][0];
-        let mAl = parseFloat(values[i][1]);
-        let mSat = parseFloat(values[i][2]);
+        let mAl = parseFloat(String(values[i][1]).replace(',', '.'));
+        let mSat = parseFloat(String(values[i][2]).replace(',', '.'));
 
-        if (ad && !isNaN(mAl) && !isNaN(mSat)) {
-          const key = ad.toLowerCase().trim();
-          result.products[key] = {
-            name: ad,
-            mAl: mAl,
-            mSat: mSat,
-            calcAlis: kAl * mAl,
-            calcSatis: kSat * mSat
-          };
+        if (ad) {
+          const keyName = ad.trim();
+          const cleanKey = keyName.toLowerCase();
+          
+          // "Kur", "fark", "dolar", "euro", "ons" vb. ürün katsayısı olmayanları veya hatalı alanları ayıkla
+          if (['kur', 'fark', 'dolar', 'euro', 'ons', 'ürün adı'].includes(cleanKey)) continue;
+
+          if (!isNaN(mAl) && !isNaN(mSat)) {
+            products[cleanKey] = {
+              name: keyName,
+              mAl: mAl,
+              mSat: mSat
+            };
+          }
         }
       }
 
-      return result;
+      return products;
     }
 
+    // Seçilen Şehrin Sheet Verisini Çek
+    async function loadSheetData(city) {
+      const d = new Date();
+      const sheetUrl = `https://sheets.googleapis.com/v4/spreadsheets/1M6jmgsZh3F7Oh_kM1fSwqPWmwiLpgZGjNR1MBR7SNF8/values/${city}!A1:C22?key=AIzaSyBCKfs_Vt3vyrPo54bOo68kGpe390Lom3A&t=${d.getTime()}`;
+      
+      const res = await fetch(sheetUrl);
+      if (!res.ok) throw new Error(`${city.toUpperCase()} ili için katsayı verisi bulunamadı.`);
+      
+      const sheetJson = await res.json();
+      return parseGoogleSheetsData(sheetJson.values);
+    }
+
+    // Uygulamayı Başlat / Şehir Değiştiğinde Çağır
     async function initData() {
       try {
-        const d = new Date();
-        const sheetUrl = `https://sheets.googleapis.com/v4/spreadsheets/1M6jmgsZh3F7Oh_kM1fSwqPWmwiLpgZGjNR1MBR7SNF8/values/bingol!A1:C22?key=AIzaSyBCKfs_Vt3vyrPo54bOo68kGpe390Lom3A&t=${d.getTime()}`;
+        const selectedCity = citySelect.value;
+        const cityNameCapitalized = citySelect.options[citySelect.selectedIndex].text;
+        pageTitle.innerText = `${cityNameCapitalized} Altın Fiyat Arşivi`;
 
-        const [archiveRes, sheetRes] = await Promise.all([
-          fetch('https://api.sarrafiye.net/altin_arsiv.json'),
-          fetch(sheetUrl)
-        ]);
+        statusDiv.style.display = 'block';
+        resultsDiv.style.display = 'none';
+        statusDiv.className = 'status-msg';
+        statusDiv.innerText = `${cityNameCapitalized} ili verileri yükleniyor...`;
 
-        if (!archiveRes.ok) throw new Error('Arşiv verisi alınamadı.');
-        if (!sheetRes.ok) throw new Error('Google Sheets verisi alınamadı.');
+        // 1. Arşiv verisi yoksa yükle
+        if (!archiveData) {
+          const archiveRes = await fetch('https://api.sarrafiye.net/altin_arsiv.json');
+          if (!archiveRes.ok) throw new Error('Arşiv verisi alınamadı.');
+          archiveData = await archiveRes.json();
+        }
 
-        archiveData = await archiveRes.json();
-        const sheetJson = await sheetRes.json();
-        
-        multipliers = parseGoogleSheetsData(sheetJson.values);
+        // 2. Seçilen İlin Sheets verisini yükle
+        multipliers = await loadSheetData(selectedCity);
 
-        if (!multipliers) throw new Error('Google Sheets veri yapısı okunamadı.');
+        if (!multipliers || Object.keys(multipliers).length === 0) {
+          throw new Error('Google Sheets katsayı verisi okunamadı.');
+        }
 
-        // Varsayılan seçili ürünü ayarla (İlk ürün)
-        const productKeys = Object.keys(multipliers.products);
-        if (productKeys.length > 0) {
+        // İlk ürünü varsayılan seç
+        const productKeys = Object.keys(multipliers);
+        if (productKeys.length > 0 && !multipliers[selectedProductKey]) {
           selectedProductKey = productKeys[0];
         }
 
-        statusDiv.innerText = 'Lütfen arşiv verisini görmek için bir tarih seçin.';
         datePicker.disabled = false;
 
+        // Son arşiv tarihini seçip ekrana bas
         if (archiveData.length > 0) {
           const lastIndex = archiveData.length - 1;
           const rawDate = archiveData[lastIndex].tarih || archiveData[lastIndex].date || archiveData[lastIndex].Tarih;
@@ -369,6 +393,7 @@
       ];
     }
 
+    // Tarih veya Şehir Değiştiğinde Tabloyu Doldur
     function handleDateChange(selectedDate) {
       if (!archiveData || !multipliers) return;
 
@@ -380,34 +405,25 @@
 
       if (currentRecordIndex !== -1) {
         const record = archiveData[currentRecordIndex];
+        // Arşivdeki Has (Ham) Altın Fiyatları
         const rawBuy = parseFloat(String(record.alis || record.buy || record.Alis || 0).replace(',', '.'));
         const rawSell = parseFloat(String(record.satis || record.sell || record.Satis || 0).replace(',', '.'));
 
+        const cityName = citySelect.options[citySelect.selectedIndex].text;
         priceTableBody.innerHTML = '';
 
-        // 1. Bingöl Altın Kuru Satırı
-        const kurRow = document.createElement('tr');
-        kurRow.style.fontWeight = 'bold';
-        kurRow.innerHTML = `
-          <td class="product-name">Bingöl Altın Kuru</td>
-          <td class="price-buy">${fmt(multipliers.kur.alis)} TL</td>
-          <td class="price-sell">${fmt(multipliers.kur.satis)} TL</td>
-        `;
-        priceTableBody.appendChild(kurRow);
+        // Formül: Arşiv Ham Altın * Sheets Katsayısı
+        Object.keys(multipliers).forEach(key => {
+          const item = multipliers[key];
 
-        // 2. Ürünler Satırları
-        Object.keys(multipliers.products).forEach(key => {
-          const item = multipliers.products[key];
-
-          // Arşivdeki Has Altın değerini katsayılar ile çarpıyoruz
-          const calculatedBuy = rawBuy * item.mAl * multipliers.kur.alis;
-          const calculatedSell = rawSell * item.mSat * multipliers.kur.satis;
+          const calculatedBuy = rawBuy * item.mAl;
+          const calculatedSell = rawSell * item.mSat;
 
           const tr = document.createElement('tr');
           if (key === selectedProductKey) tr.classList.add('active-row');
 
           tr.innerHTML = `
-            <td class="product-name">Bingöl ${item.name}</td>
+            <td class="product-name">${cityName} ${item.name}</td>
             <td class="price-buy">${fmt(calculatedBuy)} TL</td>
             <td class="price-sell">${fmt(calculatedSell)} TL</td>
           `;
@@ -445,10 +461,11 @@
     function renderChart() {
       if (currentRecordIndex === -1 || !archiveData || !multipliers || !selectedProductKey) return;
 
-      const selectedProd = multipliers.products[selectedProductKey];
+      const selectedProd = multipliers[selectedProductKey];
       if (!selectedProd) return;
 
-      const productName = `Bingöl ${selectedProd.name}`;
+      const cityName = citySelect.options[citySelect.selectedIndex].text;
+      const productName = `${cityName} ${selectedProd.name}`;
       chartTitle.innerText = `${productName} Fiyat Trend Grafiği`;
 
       let count = 30;
@@ -465,13 +482,15 @@
       let sliceData = archiveData.slice(startIndex, currentRecordIndex + 1);
 
       const labels = sliceData.map(item => item.tarih || item.date || item.Tarih);
+      
+      // Grafik için: Arşivdeki Tarihsel Has Altın * Ürün Katsayısı
       const alisData = sliceData.map(item => {
         const raw = parseFloat(String(item.alis || item.buy || item.Alis || 0).replace(',', '.'));
-        return raw * selectedProd.mAl * multipliers.kur.alis;
+        return raw * selectedProd.mAl;
       });
       const satisData = sliceData.map(item => {
         const raw = parseFloat(String(item.satis || item.sell || item.Satis || 0).replace(',', '.'));
-        return raw * selectedProd.mSat * multipliers.kur.satis;
+        return raw * selectedProd.mSat;
       });
 
       const ctx = document.getElementById('priceChart').getContext('2d');
@@ -539,6 +558,11 @@
         }
       });
     }
+
+    // Olay Dinleyicileri
+    citySelect.addEventListener('change', () => {
+      initData();
+    });
 
     datePicker.addEventListener('change', (e) => {
       handleDateChange(e.target.value);

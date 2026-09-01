@@ -130,11 +130,56 @@
       background: #fef2f2;
     }
 
+    /* Grafik Buton Grubu Stilleri */
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 2rem;
+      margin-bottom: 1rem;
+    }
+
+    .chart-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .time-filter-group {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .time-btn {
+      background-color: #f1f5f9;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.4rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .time-btn:hover {
+      background-color: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    .time-btn.active {
+      background-color: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
     .chart-container {
       position: relative;
       width: 100%;
       height: 350px;
-      margin-top: 2rem;
     }
   </style>
 </head>
@@ -161,9 +206,22 @@
             </tr>
           </thead>
           <tbody id="priceTableBody">
-            <!-- Dinamik ürün satırları buraya eklenecek -->
+            <!-- Dinamik ürün satırları -->
           </tbody>
         </table>
+
+        <!-- Grafik Başlığı ve Filtre Butonları -->
+        <div class="chart-header">
+          <div class="chart-title">Fiyat Trend Grafiği (Çeyrek Altın)</div>
+          <div class="time-filter-group">
+            <button class="time-btn" onclick="setChartRange('today')">Bugün</button>
+            <button class="time-btn" onclick="setChartRange('yesterday')">Dün</button>
+            <button class="time-btn" onclick="setChartRange('week')">Bu Hafta</button>
+            <button class="time-btn active" onclick="setChartRange('month')">Bu Ay</button>
+            <button class="time-btn" onclick="setChartRange('year')">1 Yıl</button>
+            <button class="time-btn" onclick="setChartRange('all')">Tüm Zamanlar</button>
+          </div>
+        </div>
 
         <!-- Has Altın Değişim Grafiği -->
         <div class="chart-container">
@@ -177,8 +235,9 @@
     let archiveData = null;
     let multipliers = null;
     let priceChart = null;
+    let currentRecordIndex = -1;
+    let currentRange = 'month'; // Varsayılan: Bu Ay
 
-    // Ürünlerin Sayfada Görünecek Güzel İsimleri
     const productLabels = {
       has: "Has Altın (Gram)",
       gram: "Gram Altın",
@@ -205,7 +264,7 @@
       try {
         const [archiveRes, multiRes] = await Promise.all([
           fetch('https://api.sarrafiye.net/altin_arsiv.json'),
-          fetch('https://ayarlar.bingolder.com/bingol')
+          fetch('https://ayarlar.bingolder.com/')
         ]);
 
         if (!archiveRes.ok) throw new Error('Arşiv verisi alınamadı.');
@@ -217,14 +276,30 @@
         statusDiv.innerText = 'Lütfen arşiv verisini görmek için bir tarih seçin.';
         datePicker.disabled = false;
 
-        // Varsayılan tarih olarak 01-05-2020 ayarla
-        datePicker.value = "2020-05-01";
-        handleDateChange("2020-05-01");
+        // Varsayılan olarak son kaydı/bugünü veya mevcut ilk tarihi seç
+        if (archiveData.length > 0) {
+          const lastIndex = archiveData.length - 1;
+          const rawDate = archiveData[lastIndex].tarih || archiveData[lastIndex].date || archiveData[lastIndex].Tarih;
+          const isoDate = normalizeToISO(rawDate);
+          datePicker.value = isoDate;
+          handleDateChange(isoDate);
+        }
 
       } catch (err) {
         statusDiv.className = 'status-msg error-msg';
         statusDiv.innerText = 'Hata: ' + err.message;
       }
+    }
+
+    // Tarihi YYYY-MM-DD formatına dönüştürücü
+    function normalizeToISO(dateStr) {
+      if (dateStr.includes('-') && dateStr.split('-')[0].length === 4) return dateStr;
+      const parts = dateStr.split(/[\.-]/);
+      if (parts.length === 3) {
+        if (parts[0].length === 4) return `${parts[0]}-${parts[1].padStart(2,'0')}-${parts[2].padStart(2,'0')}`;
+        return `${parts[2]}-${parts[1].padStart(2,'0')}-${parts[0].padStart(2,'0')}`;
+      }
+      return dateStr;
     }
 
     // Tarih Dönüştürme Formatları
@@ -245,22 +320,20 @@
       if (!archiveData || !multipliers) return;
 
       const possibleFormats = formatDateFormats(selectedDate);
-      const recordIndex = archiveData.findIndex(item => {
+      currentRecordIndex = archiveData.findIndex(item => {
         const itemDate = item.tarih || item.date || item.Tarih;
         return possibleFormats.includes(itemDate);
       });
 
-      if (recordIndex !== -1) {
-        const record = archiveData[recordIndex];
+      if (currentRecordIndex !== -1) {
+        const record = archiveData[currentRecordIndex];
         const rawBuy = parseFloat(record.alis || record.buy || record.Alis || 0);
         const rawSell = parseFloat(record.satis || record.sell || record.Satis || 0);
 
-        // Tabloyu Temizle ve Doldur
         priceTableBody.innerHTML = '';
 
-        // Katsayılardaki kur hariç tüm ürünleri dön ve hesapla
         Object.keys(multipliers).forEach(key => {
-          if (key.toLowerCase() === 'kur') return; // kur atlanıyor
+          if (key.toLowerCase() === 'kur') return;
 
           const mult = multipliers[key];
           const buyMult = parseFloat(mult.Alis || mult.alis || 0);
@@ -283,8 +356,8 @@
         statusDiv.style.display = 'none';
         resultsDiv.style.display = 'block';
 
-        // Grafiği Güncelle (Çeyrek Altın Trendine Göre)
-        updateChart(recordIndex);
+        // Grafiği Seçili Zaman Aralığına Göre Çiz
+        renderChart();
 
       } else {
         resultsDiv.style.display = 'none';
@@ -294,12 +367,52 @@
       }
     }
 
-    // Son 30 Günlük Çeyrek Altın Trend Grafiği
-    function updateChart(selectedIndex) {
-      const startIndex = Math.max(0, selectedIndex - 29);
-      const sliceData = archiveData.slice(startIndex, selectedIndex + 1);
+    // Butona Tıklanınca Aralığı Güncelleme
+    function setChartRange(range) {
+      currentRange = range;
+      
+      // Butonların active class'larını güncelle
+      document.querySelectorAll('.time-btn').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
 
-      // Grafikte Çeyrek Altın katsayılarını varsayılan çizelim
+      renderChart();
+    }
+
+    // Zaman Aralığına Göre Grafiği Oluşturma / Güncelleme
+    function renderChart() {
+      if (currentRecordIndex === -1 || !archiveData) return;
+
+      let count = 30; // Varsayılan: Bu ay (30 veri)
+
+      switch (currentRange) {
+        case 'today':
+          count = 1;
+          break;
+        case 'yesterday':
+          count = 2;
+          break;
+        case 'week':
+          count = 7;
+          break;
+        case 'month':
+          count = 30;
+          break;
+        case 'year':
+          count = 365;
+          break;
+        case 'all':
+          count = archiveData.length;
+          break;
+      }
+
+      const startIndex = Math.max(0, currentRecordIndex - (count - 1));
+      let sliceData = archiveData.slice(startIndex, currentRecordIndex + 1);
+
+      // 'Dün' seçildiğinde sadece dünkü tek noktayı/günleri göstermek için
+      if (currentRange === 'yesterday' && sliceData.length > 1) {
+        sliceData = sliceData.slice(0, sliceData.length);
+      }
+
       const ceyrekMult = multipliers['ceyrek'] || { alis: 1.615, satis: 1.68 };
       const ceyrekBuyK = parseFloat(ceyrekMult.Alis || ceyrekMult.alis || 1.615);
       const ceyrekSellK = parseFloat(ceyrekMult.Satis || ceyrekMult.satis || 1.68);
@@ -326,7 +439,8 @@
               backgroundColor: 'rgba(217, 119, 6, 0.1)',
               borderWidth: 2,
               fill: true,
-              tension: 0.3
+              tension: 0.3,
+              pointRadius: sliceData.length > 90 ? 0 : 3 // Veri sayısı çok olunca noktaları gizle
             },
             {
               label: 'Çeyrek Altın Alış (TL)',
@@ -335,7 +449,8 @@
               backgroundColor: 'rgba(37, 99, 235, 0.1)',
               borderWidth: 2,
               fill: true,
-              tension: 0.3
+              tension: 0.3,
+              pointRadius: sliceData.length > 90 ? 0 : 3
             }
           ]
         },
@@ -347,7 +462,10 @@
             tooltip: { mode: 'index', intersect: false }
           },
           scales: {
-            x: { grid: { display: false } },
+            x: { 
+              grid: { display: false },
+              ticks: { maxTicksLimit: 10 } // Uzun periyotlarda etiketlerin çakışmasını önler
+            },
             y: { grid: { color: '#e2e8f0' } }
           }
         }
@@ -359,7 +477,7 @@
       handleDateChange(e.target.value);
     });
 
-    // Uygulamayı Başlat
+    // Başlat
     initData();
   </script>
 </body>

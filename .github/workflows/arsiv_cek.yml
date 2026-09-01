@@ -3,11 +3,13 @@ name: Altin Haritasi Arsiv Cekici
 on:
   workflow_dispatch: # Manuel çalıştırma
   schedule:
-    - cron: '55 20 * * *' # Her gün gece 23:55 TSİ
+    - cron: '0 5,7,9,11,13,15 * * *' # TSİ 08:00, 10:00, 12:00, 14:00, 16:00 ve 18:00 (UTC 05, 07, 09, 11, 13, 15)
 
 jobs:
   fetch-gold-data:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # Git push yetkisi için gereklidir
     steps:
       - name: Depoyu Klonla
         uses: actions/checkout@v3
@@ -18,21 +20,19 @@ jobs:
           python-version: '3.10'
 
       - name: Gerekli Paketleri Yükle
-        run: pip install requests beautifulsoup4
+        run: pip install requests
 
-      - name: Altın Haritası Arşivini Taramaya Başla
+      - name: Google Sheets Bingöl Kur Verisini Arşive Ekle
         run: |
           python -c "
           import requests
-          from bs4 import BeautifulSoup
           import json
           import os
-          import time
-          from datetime import datetime, timedelta
+          from datetime import datetime
 
           archive = []
 
-          # Var olan dosyayı oku (daha önce çekilenler varsa korunsun)
+          # Var olan dosyayı oku (daha önce çekilenler korunsun)
           if os.path.exists('altin_arsiv.json'):
               try:
                   with open('altin_arsiv.json', 'r', encoding='utf-8') as f:
@@ -43,82 +43,57 @@ jobs:
 
           existing_dates = {item['tarih'] for item in archive}
 
-          def clean_price(val_str):
-              # '6.651 TL' veya '6.651,50 TL' -> float dönüştürme
-              val = val_str.replace('TL', '').replace('tl', '').strip()
-              if ',' in val and '.' in val:
-                  val = val.replace('.', '').replace(',', '.')
-              elif '.' in val and len(val.split('.')[1]) == 3: # 6.651 gibi binlik nokta
-                  val = val.replace('.', '')
-              elif ',' in val:
-                  val = val.replace(',', '.')
-              return round(float(val), 2)
-
-          # Başlangıç ve Bitiş Tarihleri
-          start_date = datetime(2020, 1, 1)
-          end_date = datetime.now()
-
-          headers = {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-          }
-
-          session = requests.Session()
-          current_date = start_date
-          added_count = 0
-
-          print('Altin Haritasi arşivi taranıyor (2020 - Bugün)...')
-
-          while current_date <= end_date:
-              date_str = current_date.strftime('%d-%m-%Y')
-              
-              # Eğer tarih zaten JSON dosyasında varsa atla
-              if date_str not in existing_dates:
-                  url = f'https://istanbul.altinharitasi.net/arsiv/{date_str}'
-                  try:
-                      res = session.get(url, headers=headers, timeout=10)
-                      if res.status_code == 200:
-                          soup = BeautifulSoup(res.content, 'html.parser')
-                          
-                          buy_card = soup.find('span', class_='session-badge-buy')
-                          sell_card = soup.find('span', class_='session-badge-sell')
-                          
-                          if buy_card and sell_card:
-                              # Rozetlerin bulunduğu ana kartları bul
-                              buy_parent = buy_card.find_parent('div', class_='session-card')
-                              sell_parent = sell_card.find_parent('div', class_='session-card')
-                              
-                              if buy_parent and sell_parent:
-                                  alis_raw = buy_parent.find('div', class_='session-value').text
-                                  satis_raw = sell_parent.find('div', class_='session-value').text
-                                  
-                                  alis_float = clean_price(alis_raw)
-                                  satis_float = clean_price(satis_raw)
-                                  
-                                  archive.append({
-                                      'tarih': date_str,
-                                      'alis': alis_float,
-                                      'satis': satis_float
-                                  })
-                                  existing_dates.add(date_str)
-                                  added_count += 1
-                                  print(f'EKLENDI [{date_str}]: Alis: {alis_float} | Satis: {satis_float}')
-                      else:
-                          print(f'Sayfa bulunamadi [{date_str}] HTTP: {res.status_code}')
-                  except Exception as e:
-                      print(f'Hata [{date_str}]: {e}')
+          # Google Sheets'ten 'bingol' sekmesinin verilerini çek
+          sheet_url = 'https://sheets.googleapis.com/v4/spreadsheets/1M6jmgsZh3F7Oh_kM1fSwqPWmwiLpgZGjNR1MBR7SNF8/values/bingol!A1:C22?key=AIzaSyBCKfs_Vt3vyrPo54bOo68kGpe390Lom3A'
+          
+          try:
+              res = requests.get(sheet_url, timeout=10)
+              if res.status_code == 200:
+                  data = res.json()
+                  values = data.get('values', [])
                   
-                  # Sunucuyu yormamak için kısa bir bekleme
-                  time.sleep(0.1)
+                  kur_alis = None
+                  kur_satis = None
 
-              current_date += timedelta(days=1)
+                  for row in values:
+                      if len(row) > 0 and row[0].strip().lower() == 'kur':
+                          kur_alis = float(str(row[1]).replace(',', '.'))
+                          kur_satis = float(str(row[2]).replace(',', '.'))
+                          break
 
-          if archive:
-              # Tarihlere göre kronolojik sırala
-              archive.sort(key=lambda x: datetime.strptime(x['tarih'], '%d-%m-%Y'))
+                  if kur_alis is not None and kur_satis is not None:
+                      today_str = datetime.now().strftime('%Y-%m-%d')
+                      
+                      # Bugünün tarihi arşivde var mı kontrol et ve güncelle / ekle
+                      found = False
+                      for item in archive:
+                          if item['tarih'] == today_str:
+                              item['alis'] = kur_alis
+                              item['satis'] = kur_satis
+                              found = True
+                              print(f'GUNCELLENDI [{today_str}]: Alis: {kur_alis} | Satis: {kur_satis}')
+                              break
+                      
+                      if not found:
+                          archive.append({
+                              'tarih': today_str,
+                              'alis': kur_alis,
+                              'satis': kur_satis
+                          })
+                          print(f'EKLENDI [{today_str}]: Alis: {kur_alis} | Satis: {kur_satis}')
 
-              with open('altin_arsiv.json', 'w', encoding='utf-8') as f:
-                  json.dump(archive, f, ensure_ascii=False, indent=2)
-              print(f'ISLEM TAMAMLANDI. Toplam {len(archive)} gün kaydedildi. Yeni eklenen: {added_count}')
+                      # Tarihlere göre kronolojik sırala
+                      archive.sort(key=lambda x: datetime.strptime(x['tarih'], '%Y-%m-%d'))
+
+                      with open('altin_arsiv.json', 'w', encoding='utf-8') as f:
+                          json.dump(archive, f, ensure_ascii=False, indent=2)
+                      print(f'ISLEM TAMAMLANDI. Toplam {len(archive)} gün arşivde mevcut.')
+                  else:
+                      print('Hata: Google Sheets verilerinde KUR satırı bulunamadı.')
+              else:
+                  print(f'Google Sheets API hatasi: HTTP {res.status_code}')
+          except Exception as e:
+              print(f'Islem sirasinda hata olustu: {e}')
           "
 
       - name: Değişiklikleri GitHub'a Kaydet
@@ -126,5 +101,5 @@ jobs:
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
           git add altin_arsiv.json
-          git commit -m "2020'den bugüne Altın Haritası arşivi çekildi" || exit 0
+          git commit -m "Google Sheets Bingol kur verisi arşive güncellendi" || exit 0
           git push

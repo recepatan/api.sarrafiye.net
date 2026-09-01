@@ -41,7 +41,7 @@
       color: var(--text-main);
       display: flex;
       justify-content: center;
-      padding: 2rem 1rem;
+      padding: 1rem 0;
     }
 
     .container {
@@ -49,13 +49,68 @@
       max-width: 850px;
     }
 
+    /* Anasayfa Butonu Alanı */
+    .nav-header {
+      display: flex;
+      justify-content: flex-start;
+      margin-bottom: 0.75rem;
+      padding: 0 0.5rem;
+    }
+
+    .home-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background-color: #ffffff;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.5rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+    }
+
+    .home-btn:hover {
+      background-color: #f1f5f9;
+      color: var(--primary);
+      border-color: #cbd5e1;
+    }
+
+    .home-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+
     .card {
       background: var(--card-bg);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.5rem;
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-      margin-bottom: 1.5rem;
+      border-radius: 0;
+      padding: 1rem;
+      box-shadow: none;
+      margin-bottom: 0;
+      border-left: none;
+      border-right: none;
+    }
+
+    @media (min-width: 640px) {
+      body {
+        padding: 2rem 1rem;
+      }
+      .nav-header {
+        padding: 0;
+      }
+      .card {
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+        margin-bottom: 1.5rem;
+      }
     }
 
     h1 {
@@ -101,9 +156,17 @@
     }
 
     .price-table th, .price-table td {
-      padding: 0.85rem 1rem;
+      padding: 0.75rem 0.5rem;
       text-align: left;
       border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    @media (min-width: 640px) {
+      .price-table th, .price-table td {
+        padding: 0.85rem 1rem;
+        font-size: 1rem;
+      }
     }
 
     .price-table th {
@@ -253,6 +316,7 @@
       border: 1px solid var(--border);
       border-radius: 6px;
       font-size: 0.85rem;
+      flex-wrap: wrap;
     }
 
     .seo-stats-badge span strong {
@@ -263,6 +327,16 @@
 <body>
 
   <div class="container">
+    <!-- Anasayfa Butonu -->
+    <div class="nav-header">
+      <a href="https://sarrafiye.net" class="home-btn" aria-label="Anasayfa">
+        <svg viewBox="0 0 24 24">
+          <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+        </svg>
+        Anasayfa
+      </a>
+    </div>
+
     <div class="card">
       <h1 id="pageTitle">Altın Fiyat Arşivi</h1>
       <p class="subtitle">İl seçin ve grafiğini incelemek istediğiniz ürünün veya Kur satırının üzerine tıklayın.</p>

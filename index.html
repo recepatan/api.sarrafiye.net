@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Altın Fiyat Arşivi | Sarrafiye.net</title>
+  <!-- Chart.js Kütüphanesi -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
       --bg-color: #f8fafc;
@@ -32,7 +34,7 @@
 
     .container {
       width: 100%;
-      max-width: 650px;
+      max-width: 750px;
     }
 
     .card {
@@ -41,6 +43,7 @@
       border-radius: 12px;
       padding: 1.5rem;
       box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+      margin-bottom: 1.5rem;
     }
 
     h1 {
@@ -116,6 +119,13 @@
       color: #dc2626;
       background: #fef2f2;
     }
+
+    .chart-container {
+      position: relative;
+      width: 100%;
+      height: 320px;
+      margin-top: 1.5rem;
+    }
   </style>
 </head>
 <body>
@@ -123,7 +133,7 @@
   <div class="container">
     <div class="card">
       <h1>Altın Fiyat Arşivi</h1>
-      <p class="subtitle">Geçmiş tarihli ham altın verilerini inceleyin.</p>
+      <p class="subtitle">Geçmiş tarihli ham altın verilerini ve fiyat trendini inceleyin.</p>
 
       <div class="search-box">
         <input type="date" id="datePicker" />
@@ -144,11 +154,18 @@
           <span class="label">Satış Fiyatı</span>
           <span class="value" id="resSatis">-</span>
         </div>
+
+        <!-- Grafik Alanı -->
+        <div class="chart-container">
+          <canvas id="priceChart"></canvas>
+        </div>
       </div>
     </div>
   </div>
-<script>
+
+  <script>
     let archiveData = null;
+    let priceChart = null;
 
     const datePicker = document.getElementById('datePicker');
     const statusDiv = document.getElementById('status');
@@ -168,10 +185,9 @@
         statusDiv.innerText = 'Lütfen arşiv verisini görmek için bir tarih seçin.';
         datePicker.disabled = false;
         
-        // Varsayılan olarak bugünün tarihini ayarla
-        const today = new Date().toISOString().split('T')[0];
-        datePicker.value = today;
-        handleDateChange(today);
+        // Varsayılan olarak 01-05-2020 ayarla (veya ilk mevcut tarih)
+        datePicker.value = "2020-05-01";
+        handleDateChange("2020-05-01");
 
       } catch (err) {
         statusDiv.className = 'status-msg error-msg';
@@ -179,9 +195,8 @@
       }
     }
 
-    // Tarih Dönüştürücü Yardımcı Fonksiyon
+    // Tarih Formatalama Yardımcısı
     function formatDateFormats(isoDateStr) {
-      // isoDateStr: "2026-08-31"
       const parts = isoDateStr.split('-');
       if (parts.length !== 3) return [isoDateStr];
       
@@ -190,32 +205,100 @@
       const day = parts[2];
 
       return [
-        `${year}-${month}-${day}`, // 2026-08-31
-        `${day}.${month}.${year}`, // 31.08.2026
-        `${day}-${month}-${year}`, // 31-08-2026
-        `${parseInt(day, 10)}.${parseInt(month, 10)}.${year}` // 31.8.2026
+        `${year}-${month}-${day}`,
+        `${day}.${month}.${year}`,
+        `${day}-${month}-${year}`,
+        `${parseInt(day, 10)}.${parseInt(month, 10)}.${year}`
       ];
     }
 
-    // Tarih seçildiğinde veriyi arama
+    // Grafik Güncelleme / Oluşturma
+    function updateChart(selectedIndex) {
+      // Seçilen tarihten geriye doğru son 30 günlük veriyi al (Grafikte çok sıkışma olmaması için)
+      const startIndex = Math.max(0, selectedIndex - 29);
+      const sliceData = archiveData.slice(startIndex, selectedIndex + 1);
+
+      const labels = sliceData.map(item => item.tarih || item.date || item.Tarih);
+      const alisData = sliceData.map(item => parseFloat(item.alis || item.buy || item.Alis || 0));
+      const satisData = sliceData.map(item => parseFloat(item.satis || item.sell || item.Satis || 0));
+
+      const ctx = document.getElementById('priceChart').getContext('2d');
+
+      if (priceChart) {
+        priceChart.destroy(); // Eski grafiği temizle
+      }
+
+      priceChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Satış (TL)',
+              data: satisData,
+              borderColor: '#d97706',
+              backgroundColor: 'rgba(217, 119, 6, 0.1)',
+              borderWidth: 2,
+              fill: true,
+              tension: 0.3
+            },
+            {
+              label: 'Alış (TL)',
+              data: alisData,
+              borderColor: '#2563eb',
+              backgroundColor: 'rgba(37, 99, 235, 0.1)',
+              borderWidth: 2,
+              fill: true,
+              tension: 0.3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+            },
+            tooltip: {
+              mode: 'index',
+              intersect: false,
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false }
+            },
+            y: {
+              grid: { color: '#e2e8f0' }
+            }
+          }
+        }
+      });
+    }
+
+    // Tarih seçildiğinde veriyi ve grafiği güncelleme
     function handleDateChange(selectedDate) {
       if (!archiveData) return;
 
       const possibleFormats = formatDateFormats(selectedDate);
 
-      // JSON içindeki tarih alanını farklı format varyasyonlarıyla kontrol et
-      const record = archiveData.find(item => {
+      const recordIndex = archiveData.findIndex(item => {
         const itemDate = item.tarih || item.date || item.Tarih;
         return possibleFormats.includes(itemDate);
       });
 
-      if (record) {
+      if (recordIndex !== -1) {
+        const record = archiveData[recordIndex];
         statusDiv.style.display = 'none';
         resultsDiv.style.display = 'block';
 
         resDate.innerText = record.tarih || record.date || record.Tarih;
         resAlis.innerText = (record.alis || record.buy || record.Alis || '-').toLocaleString('tr-TR') + ' TL';
         resSatis.innerText = (record.satis || record.sell || record.Satis || '-').toLocaleString('tr-TR') + ' TL';
+
+        // Grafiği çiz / güncelle
+        updateChart(recordIndex);
       } else {
         resultsDiv.style.display = 'none';
         statusDiv.style.display = 'block';

@@ -17,34 +17,23 @@ jobs:
         with:
           python-version: '3.10'
 
-      - name: Gerekli Paketleri Yükle
-        run: pip install requests beautifulsoup4
+      - name: Playwright ve Bağımlılıkları Kur
+        run: |
+          pip install playwright beautifulsoup4
+          playwright install chromium
+          playwright install-deps
 
-      - name: Verileri Çek ve JSON Oluştur
+      - name: Gerçek Tarayıcı İle Veriyi Çek ve Kaydet
         run: |
           python -c "
-          import requests
+          from playwright.sync_api import sync_playwright
           from bs4 import BeautifulSoup
           import json
           import os
 
-          # Harem Altın AJAX endpoint'i
-          url = 'https://www.haremaltin.com/dashboard/ajax/gecmis-kurlar'
-          
-          headers = {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-              'X-Requested-With': 'XMLHttpRequest',
-              'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-              'Referer': 'https://www.haremaltin.com/gecmis-kurlar?tip=1'
-          }
-
-          payload = {
-              'tip': '1'
-          }
-
           archive = []
 
-          # Mevcut dosyayı yükle
+          # Var olan dosyayı yükle
           if os.path.exists('altin_arsiv.json'):
               try:
                   with open('altin_arsiv.json', 'r', encoding='utf-8') as f:
@@ -54,53 +43,56 @@ jobs:
 
           existing_dates = {item['tarih'] for item in archive}
 
-          try:
-              # 1. Öncelik: Doğrudan AJAX POST İsteği
-              response = requests.post(url, data=payload, headers=headers, timeout=15)
-              html_content = response.text
+          with sync_playwright() as p:
+              # Gerçek Chrome tarayıcı başlatıyoruz
+              browser = p.chromium.launch(headless=True)
+              page = browser.new_page(
+                  user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+              )
+              
+              print('Sayfaya gidiliyor...')
+              page.goto('https://www.haremaltin.com/gecmis-kurlar?tip=1', wait_until='networkidle', timeout=60000)
+              
+              # Tablonun yüklenmesi için 5 saniye bekle
+              page.wait_for_timeout(5000)
+              
+              # Sayfa HTML içeriğini al
+              html_content = page.content()
+              browser.close()
 
-              # Eğer AJAX yanıtı boşsa normal sayfayı çek
-              if not html_content or 'ALTIN' not in html_content:
-                  response = requests.get('https://www.haremaltin.com/gecmis-kurlar?tip=1', headers=headers, timeout=15)
-                  html_content = response.text
+          soup = BeautifulSoup(html_content, 'html.parser')
+          rows = soup.find_all('tr')
 
-              soup = BeautifulSoup(html_content, 'html.parser')
-              rows = soup.find_all('tr')
+          print(f'Toplam {len(rows)} satir bulundu.')
 
-              for row in rows:
-                  cols = row.find_all('td')
-                  if len(cols) >= 4:
-                      # Sütun içeriklerini temizle
-                      kur_adi = cols[0].text.strip()
+          for row in rows:
+              cols = row.find_all('td')
+              if len(cols) >= 4:
+                  kur_adi = cols[0].text.strip()
+                  
+                  if 'ALTIN' in kur_adi:
+                      tarih_text = cols[1].text.strip()
+                      alis_text = cols[2].text.strip().replace('.', '').replace(',', '.')
+                      satis_text = cols[3].text.strip().replace('.', '').replace(',', '.')
                       
-                      if 'ALTIN' in kur_adi:
-                          tarih_text = cols[1].text.strip()
-                          alis_text = cols[2].text.strip().replace('.', '').replace(',', '.')
-                          satis_text = cols[3].text.strip().replace('.', '').replace(',', '.')
-                          
-                          tarih_temiz = tarih_text.replace('.', '-')
-                          
-                          if tarih_temiz and tarih_temiz not in existing_dates:
-                              archive.append({
-                                  'tarih': tarih_temiz,
-                                  'alis': float(alis_text),
-                                  'satis': float(satis_text)
-                              })
-                              existing_dates.add(tarih_temiz)
-                              print(f'Başarıyla Çekildi: {tarih_temiz} | Alış: {alis_text} | Satış: {satis_text}')
-
-          except Exception as e:
-              print(f'Hata: {e}')
+                      tarih_temiz = tarih_text.replace('.', '-')
+                      
+                      if tarih_temiz and tarih_temiz not in existing_dates:
+                          archive.append({
+                              'tarih': tarih_temiz,
+                              'alis': float(alis_text),
+                              'satis': float(satis_text)
+                          })
+                          existing_dates.add(tarih_temiz)
+                          print(f'EKLEME BASARILI: {tarih_temiz} | Alis: {alis_text} | Satis: {satis_text}')
 
           if archive:
-              # Tarihe göre sıralama (Eskiden Yeniye)
               archive.sort(key=lambda x: x['tarih'])
-              
               with open('altin_arsiv.json', 'w', encoding='utf-8') as f:
                   json.dump(archive, f, ensure_ascii=False, indent=2)
-              print(f'İşlem Tamamlandı. Toplam Kayıt Sayısı: {len(archive)}')
+              print(f'ISLEM TAMAMLANDI. Toplam {len(archive)} kayit var.')
           else:
-              print('Veri çekilemedi. HTML içeriği boş veya yapı değişti.')
+              print('HATA: Veri cekilemedi!')
           "
 
       - name: Değişiklikleri GitHub'a Kaydet

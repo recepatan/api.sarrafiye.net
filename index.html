@@ -117,7 +117,7 @@
       background-color: var(--highlight) !important;
     }
 
-    /* Vurgulu Kur Satırı Stili */
+    /* Vurgulu KUR Satırı Stili */
     .price-table tbody tr.kur-row {
       background-color: #fffbeb;
       font-weight: bold;
@@ -209,7 +209,7 @@
   <div class="container">
     <div class="card">
       <h1 id="pageTitle">Altın Fiyat Arşivi</h1>
-      <p class="subtitle">İl seçin ve grafiğini incelemek istediğiniz ürünün üzerine tıklayın.</p>
+      <p class="subtitle">İl seçin ve grafiğini incelemek istediğiniz ürünün veya KUR satırının üzerine tıklayın.</p>
 
       <div class="filter-box">
         <!-- Şehir Seçim Kutusu -->
@@ -267,11 +267,10 @@
   <script>
     let archiveData = null;
     let multipliers = {};
-    let rawKurData = { alis: 0, satis: 0 };
     let priceChart = null;
     let currentRecordIndex = -1;
     let currentRange = 'month';
-    let selectedProductKey = '';
+    let selectedProductKey = 'KUR'; // Varsayılan seçim KUR
 
     const citySelect = document.getElementById('citySelect');
     const datePicker = document.getElementById('datePicker');
@@ -286,7 +285,7 @@
       return Math.round(n).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     }
 
-    // URL Parametrelerini Yönetme (Linkte il ve tarih göstermek için)
+    // URL Parametrelerini okuma ve güncelleme
     function getUrlParams() {
       const params = new URLSearchParams(window.location.search);
       return {
@@ -302,12 +301,11 @@
       window.history.pushState({}, '', url);
     }
 
-    // Google Sheets API Verilerini Ayrıştırma
+    // Sheets Katsayılarını Ayrıştırma
     function parseGoogleSheetsData(values) {
       if (!values || !Array.isArray(values)) return null;
 
       const products = {};
-      rawKurData = { alis: 0, satis: 0 };
 
       for (let i = 0; i < values.length; i++) {
         let ad = values[i][0];
@@ -318,15 +316,8 @@
           const keyName = ad.trim();
           const cleanKey = keyName.toLowerCase();
 
-          // Kur Satırını Yakala
-          if (cleanKey === 'kur') {
-            rawKurData.alis = isNaN(mAl) ? 0 : mAl;
-            rawKurData.satis = isNaN(mSat) ? 0 : mSat;
-            continue;
-          }
-
-          // Gereksiz Satırları Filtrele
-          if (['fark', 'dolar', 'euro', 'ons', 'ürün adı'].includes(cleanKey)) continue;
+          // Sheets'teki kur, fark, dolar vb. ürün harici satırları atla
+          if (['kur', 'fark', 'dolar', 'euro', 'ons', 'ürün adı'].includes(cleanKey)) continue;
 
           if (!isNaN(mAl) && !isNaN(mSat)) {
             products[cleanKey] = {
@@ -353,12 +344,11 @@
       return parseGoogleSheetsData(sheetJson.values);
     }
 
-    // Başlatma ve Değişim Takibi
+    // Sayfa Başlatma
     async function initData() {
       try {
         const urlParams = getUrlParams();
         
-        // URL'de il parametresi varsa onu seç, yoksa mevcut/varsayılan kalsın
         if (urlParams.il && Array.from(citySelect.options).some(o => o.value === urlParams.il)) {
           citySelect.value = urlParams.il;
         }
@@ -372,28 +362,23 @@
         statusDiv.className = 'status-msg';
         statusDiv.innerText = `${cityNameCapitalized} ili verileri yükleniyor...`;
 
-        // Arşiv Verisini Çek
+        // 1. Arşivi Yükle
         if (!archiveData) {
           const archiveRes = await fetch('https://api.sarrafiye.net/altin_arsiv.json');
           if (!archiveRes.ok) throw new Error('Arşiv verisi alınamadı.');
           archiveData = await archiveRes.json();
         }
 
-        // İlin Sheets Verisini Çek
+        // 2. Sheets Verisini Yükle
         multipliers = await loadSheetData(selectedCity);
 
         if (!multipliers || Object.keys(multipliers).length === 0) {
           throw new Error('Google Sheets katsayı verisi okunamadı.');
         }
 
-        const productKeys = Object.keys(multipliers);
-        if (productKeys.length > 0 && !multipliers[selectedProductKey]) {
-          selectedProductKey = productKeys[0];
-        }
-
         datePicker.disabled = false;
 
-        // Tarih belirleme (URL'den veya arşivdeki son tarihten)
+        // Tarihi belirle
         let targetDate = '';
         if (urlParams.tarih) {
           targetDate = urlParams.tarih;
@@ -435,6 +420,7 @@
       ];
     }
 
+    // Tarih veya Şehir Değişimini İşle
     function handleDateChange(selectedDate) {
       if (!archiveData || !multipliers) return;
 
@@ -448,25 +434,35 @@
 
       if (currentRecordIndex !== -1) {
         const record = archiveData[currentRecordIndex];
+        
+        // HAM ARŞİV VERİSİ (SAF HAS ALTIN)
         const rawBuy = parseFloat(String(record.alis || record.buy || record.Alis || 0).replace(',', '.'));
         const rawSell = parseFloat(String(record.satis || record.sell || record.Satis || 0).replace(',', '.'));
 
         const cityName = citySelect.options[citySelect.selectedIndex].text;
         priceTableBody.innerHTML = '';
 
-        // 1. EN ÜSTE "KUR" SATIRININ EKLENMESİ
-        if (rawKurData.alis > 0 || rawKurData.satis > 0) {
-          const kurTr = document.createElement('tr');
-          kurTr.className = 'kur-row';
-          kurTr.innerHTML = `
-            <td class="product-name">${cityName} Altın Kuru</td>
-            <td class="price-buy">${fmt(rawKurData.alis)} TL</td>
-            <td class="price-sell">${fmt(rawKurData.satis)} TL</td>
-          `;
-          priceTableBody.appendChild(kurTr);
-        }
+        // 1. EN ÜSTE DOĞRUDAN ARŞİVDEN GELEN SAF "KUR" SATIRI
+        const kurTr = document.createElement('tr');
+        kurTr.className = 'kur-row';
+        if (selectedProductKey === 'KUR') kurTr.classList.add('active-row');
+        kurTr.innerHTML = `
+          <td class="product-name">KUR (${cityName} Ham Has Altın)</td>
+          <td class="price-buy">${fmt(rawBuy)} TL</td>
+          <td class="price-sell">${fmt(rawSell)} TL</td>
+        `;
 
-        // 2. DİĞER ÜRÜNLERİN HESAPLANIP EKLENMESİ
+        // KUR Satırına Tıklama Olayı (Grafiği Ham Veriyle Çizdirir)
+        kurTr.addEventListener('click', () => {
+          document.querySelectorAll('#priceTableBody tr').forEach(r => r.classList.remove('active-row'));
+          kurTr.classList.add('active-row');
+          selectedProductKey = 'KUR';
+          renderChart();
+        });
+
+        priceTableBody.appendChild(kurTr);
+
+        // 2. KATSAYILARLA HESAPLANAN DİĞER ÜRÜNLER
         Object.keys(multipliers).forEach(key => {
           const item = multipliers[key];
 
@@ -513,15 +509,11 @@
     }
 
     function renderChart() {
-      if (currentRecordIndex === -1 || !archiveData || !multipliers || !selectedProductKey) return;
-
-      const selectedProd = multipliers[selectedProductKey];
-      if (!selectedProd) return;
+      if (currentRecordIndex === -1 || !archiveData) return;
 
       const cityName = citySelect.options[citySelect.selectedIndex].text;
-      const productName = `${cityName} ${selectedProd.name}`;
-      chartTitle.innerText = `${productName} Fiyat Trend Grafiği`;
-
+      let productName = "";
+      
       let count = 30;
       switch (currentRange) {
         case 'today': count = 1; break;
@@ -536,16 +528,31 @@
       let sliceData = archiveData.slice(startIndex, currentRecordIndex + 1);
 
       const labels = sliceData.map(item => item.tarih || item.date || item.Tarih);
-      
-      const alisData = sliceData.map(item => {
-        const raw = parseFloat(String(item.alis || item.buy || item.Alis || 0).replace(',', '.'));
-        return raw * selectedProd.mAl;
-      });
-      const satisData = sliceData.map(item => {
-        const raw = parseFloat(String(item.satis || item.sell || item.Satis || 0).replace(',', '.'));
-        return raw * selectedProd.mSat;
-      });
+      let alisData = [];
+      let satisData = [];
 
+      if (selectedProductKey === 'KUR') {
+        // KUR SEÇİLİYSE: DOĞRUDAN ARŞİVDEKİ HAM HAS ALTIN DİZİSİ
+        productName = `KUR (${cityName} Ham Has Altın)`;
+        alisData = sliceData.map(item => parseFloat(String(item.alis || item.buy || item.Alis || 0).replace(',', '.')));
+        satisData = sliceData.map(item => parseFloat(String(item.satis || item.sell || item.Satis || 0).replace(',', '.')));
+      } else {
+        // NORMAL ÜRÜN SEÇİLİYSE: HAM ARŞİV * KATSAYI
+        const selectedProd = multipliers[selectedProductKey];
+        if (!selectedProd) return;
+        
+        productName = `${cityName} ${selectedProd.name}`;
+        alisData = sliceData.map(item => {
+          const raw = parseFloat(String(item.alis || item.buy || item.Alis || 0).replace(',', '.'));
+          return raw * selectedProd.mAl;
+        });
+        satisData = sliceData.map(item => {
+          const raw = parseFloat(String(item.satis || item.sell || item.Satis || 0).replace(',', '.'));
+          return raw * selectedProd.mSat;
+        });
+      }
+
+      chartTitle.innerText = `${productName} Fiyat Trend Grafiği`;
       const ctx = document.getElementById('priceChart').getContext('2d');
 
       if (priceChart) {
@@ -612,7 +619,7 @@
       });
     }
 
-    // Dinleyiciler
+    // Olay Dinleyicileri
     citySelect.addEventListener('change', () => {
       initData();
     });
@@ -621,7 +628,6 @@
       handleDateChange(e.target.value);
     });
 
-    // İleri / Geri Butonlarına Basıldığında URL Değişimini Dinleme
     window.addEventListener('popstate', () => {
       initData();
     });

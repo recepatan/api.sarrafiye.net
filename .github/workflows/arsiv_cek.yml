@@ -28,72 +28,65 @@ jobs:
           import json
           import os
 
-          # Form verisi ile direkt kurlar endpoint'ine istek gönderme
-          url = 'https://www.haremaltin.com/gecmis-kurlar'
-          
+          url = 'https://www.haremaltin.com/gecmis-kurlar?tip=1'
           headers = {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-              'X-Requested-With': 'XMLHttpRequest',
-              'Referer': 'https://www.haremaltin.com/gecmis-kurlar?tip=1'
-          }
-
-          payload = {
-              'tip': '1'
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
           }
 
           archive = []
 
+          # Var olan dosyayı yükle (üzerine güncel verileri eklemek için)
+          if os.path.exists('altin_arsiv.json'):
+              try:
+                  with open('altin_arsiv.json', 'r', encoding='utf-8') as f:
+                      archive = json.load(f)
+              except:
+                  archive = []
+
+          existing_dates = {item['tarih'] for item in archive}
+
           try:
-              # Hem POST hem GET isteği ile HTML verisini almayı dene
-              res = requests.post(url, data=payload, headers=headers, timeout=15)
-              if res.status_code != 200 or len(res.text) < 500:
-                  res = requests.get('https://www.haremaltin.com/gecmis-kurlar?tip=1', headers=headers, timeout=15)
-              
+              res = requests.get(url, headers=headers, timeout=15)
               soup = BeautifulSoup(res.content, 'html.parser')
               
-              # Sayfadaki tüm satırları tara
               rows = soup.find_all('tr')
               
               for row in rows:
                   cols = row.find_all('td')
-                  if len(cols) >= 3:
-                      tarih_text = cols[0].text.strip()
-                      alis_text = cols[1].text.strip().replace('.', '').replace(',', '.')
-                      satis_text = cols[2].text.strip().replace('.', '').replace(',', '.')
+                  if len(cols) >= 4:
+                      # Sütun değerlerini al
+                      kur_adi = cols[0].text.strip()
                       
-                      try:
-                          # Tarihten yılı kontrol et
-                          if '.' in tarih_text:
-                              parts = tarih_text.split('.')
-                              yil = int(parts[-1])
-                          elif '-' in tarih_text:
-                              parts = tarih_text.split('-')
-                              yil = int(parts[0]) if len(parts[0]) == 4 else int(parts[-1])
-                          else:
-                              continue
-
-                          if yil >= 2020:
+                      # Sadece ALTIN satırını yakala
+                      if kur_adi == 'ALTIN':
+                          tarih_text = cols[1].text.strip()
+                          alis_text = cols[2].text.strip().replace('.', '').replace(',', '.')
+                          satis_text = cols[3].text.strip().replace('.', '').replace(',', '.')
+                          
+                          # Tarih formatı kontrolü (Örn: 28-03-2026 veya 28.03.2026)
+                          tarih_temiz = tarih_text.replace('.', '-')
+                          
+                          if tarih_temiz not in existing_dates:
                               archive.append({
-                                  'tarih': tarih_text,
+                                  'tarih': tarih_temiz,
                                   'alis': float(alis_text),
                                   'satis': float(satis_text)
                               })
-                      except (ValueError, IndexError):
-                          continue
+                              existing_dates.add(tarih_temiz)
+                              print(f'Eklendi: {tarih_temiz} - Alis: {alis_text} - Satis: {satis_text}')
 
           except Exception as e:
               print(f'Hata olustu: {e}')
 
-          # Eğer çekilen veri varsa tarih sırasına diz ve kaydet
           if archive:
-              # Tarihe göre sıralama (Eskiden yeniye)
-              archive.reverse()
+              # Tarihe göre sıralama yap
+              archive.sort(key=lambda x: x['tarih'])
               
               with open('altin_arsiv.json', 'w', encoding='utf-8') as f:
                   json.dump(archive, f, ensure_ascii=False, indent=2)
-              print(f'Basariyla {len(archive)} adet kayit eklendi.')
+              print(f'Toplam {len(archive)} adet kayit basariyla kaydedildi.')
           else:
-              print('Veri bulunamadi veya baglanti saglanamadi.')
+              print('Veri bulunamadi.')
           "
 
       - name: Değişiklikleri GitHub'a Kaydet

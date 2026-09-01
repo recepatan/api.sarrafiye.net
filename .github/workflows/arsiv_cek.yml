@@ -41,29 +41,34 @@ jobs:
               except:
                   archive = []
 
+          # Var olan tarihleri tut
           existing_dates = {item['tarih'] for item in archive}
 
+          def clean_price(val_str):
+              # Örn: '6.644,3200' veya '6644.3200'
+              # Binlik noktaları temizle, virglü noktaya çevir
+              val = val_str.strip()
+              if ',' in val and '.' in val:
+                  val = val.replace('.', '').replace(',', '.')
+              elif ',' in val:
+                  val = val.replace(',', '.')
+              return round(float(val), 2)
+
           with sync_playwright() as p:
-              # Gerçek Chrome tarayıcı başlatıyoruz
               browser = p.chromium.launch(headless=True)
               page = browser.new_page(
-                  user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+                  user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
               )
               
-              print('Sayfaya gidiliyor...')
+              print('Harem Altın geçmiş kurlar sayfasına bağlanılıyor...')
               page.goto('https://www.haremaltin.com/gecmis-kurlar?tip=1', wait_until='networkidle', timeout=60000)
+              page.wait_for_timeout(4000)
               
-              # Tablonun yüklenmesi için 5 saniye bekle
-              page.wait_for_timeout(5000)
-              
-              # Sayfa HTML içeriğini al
               html_content = page.content()
               browser.close()
 
           soup = BeautifulSoup(html_content, 'html.parser')
           rows = soup.find_all('tr')
-
-          print(f'Toplam {len(rows)} satir bulundu.')
 
           for row in rows:
               cols = row.find_all('td')
@@ -72,27 +77,34 @@ jobs:
                   
                   if 'ALTIN' in kur_adi:
                       tarih_text = cols[1].text.strip()
-                      alis_text = cols[2].text.strip().replace('.', '').replace(',', '.')
-                      satis_text = cols[3].text.strip().replace('.', '').replace(',', '.')
+                      alis_text = cols[2].text.strip()
+                      satis_text = cols[3].text.strip()
                       
                       tarih_temiz = tarih_text.replace('.', '-')
                       
-                      if tarih_temiz and tarih_temiz not in existing_dates:
-                          archive.append({
+                      try:
+                          alis_float = clean_price(alis_text)
+                          satis_float = clean_price(satis_text)
+                          
+                          # Yeni veriyse veya mevcut kaydı düzeltmek gerekiyorsa güncelle
+                          entry = {
                               'tarih': tarih_temiz,
-                              'alis': float(alis_text),
-                              'satis': float(satis_text)
-                          })
-                          existing_dates.add(tarih_temiz)
-                          print(f'EKLEME BASARILI: {tarih_temiz} | Alis: {alis_text} | Satis: {satis_text}')
+                              'alis': alis_float,
+                              'satis': satis_float
+                          }
+
+                          # Eğer tarih yoksa ekle, varsa güncelle
+                          archive = [item for item in archive if item['tarih'] != tarih_temiz]
+                          archive.append(entry)
+                          print(f'EKLENDİ/GÜNCELLENDİ: {tarih_temiz} | Alış: {alis_float} | Satış: {satis_float}')
+                      except Exception as err:
+                          print(f'Fiyat dönüştürme hatası ({tarih_text}): {err}')
 
           if archive:
               archive.sort(key=lambda x: x['tarih'])
               with open('altin_arsiv.json', 'w', encoding='utf-8') as f:
                   json.dump(archive, f, ensure_ascii=False, indent=2)
-              print(f'ISLEM TAMAMLANDI. Toplam {len(archive)} kayit var.')
-          else:
-              print('HATA: Veri cekilemedi!')
+              print(f'İŞLEM TAMAMLANDI. Toplam kayıt: {len(archive)}')
           "
 
       - name: Değişiklikleri GitHub'a Kaydet

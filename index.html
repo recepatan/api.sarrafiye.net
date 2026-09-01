@@ -147,8 +147,7 @@
       </div>
     </div>
   </div>
-
-  <script>
+<script>
     let archiveData = null;
 
     const datePicker = document.getElementById('datePicker');
@@ -180,22 +179,43 @@
       }
     }
 
+    // Tarih Dönüştürücü Yardımcı Fonksiyon
+    function formatDateFormats(isoDateStr) {
+      // isoDateStr: "2026-08-31"
+      const parts = isoDateStr.split('-');
+      if (parts.length !== 3) return [isoDateStr];
+      
+      const year = parts[0];
+      const month = parts[1];
+      const day = parts[2];
+
+      return [
+        `${year}-${month}-${day}`, // 2026-08-31
+        `${day}.${month}.${year}`, // 31.08.2026
+        `${day}-${month}-${year}`, // 31-08-2026
+        `${parseInt(day, 10)}.${parseInt(month, 10)}.${year}` // 31.8.2026
+      ];
+    }
+
     // Tarih seçildiğinde veriyi arama
     function handleDateChange(selectedDate) {
       if (!archiveData) return;
 
-      // JSON içindeki tarih formatına göre arama yap (YYYY-MM-DD veya DD.MM.YYYY uyumluluğu)
+      const possibleFormats = formatDateFormats(selectedDate);
+
+      // JSON içindeki tarih alanını farklı format varyasyonlarıyla kontrol et
       const record = archiveData.find(item => {
-        return item.tarih === selectedDate || item.date === selectedDate;
+        const itemDate = item.tarih || item.date || item.Tarih;
+        return possibleFormats.includes(itemDate);
       });
 
       if (record) {
         statusDiv.style.display = 'none';
         resultsDiv.style.display = 'block';
 
-        resDate.innerText = record.tarih || record.date;
-        resAlis.innerText = (record.alis || record.buy || '-').toLocaleString('tr-TR') + ' TL';
-        resSatis.innerText = (record.satis || record.sell || '-').toLocaleString('tr-TR') + ' TL';
+        resDate.innerText = record.tarih || record.date || record.Tarih;
+        resAlis.innerText = (record.alis || record.buy || record.Alis || '-').toLocaleString('tr-TR') + ' TL';
+        resSatis.innerText = (record.satis || record.sell || record.Satis || '-').toLocaleString('tr-TR') + ' TL';
       } else {
         resultsDiv.style.display = 'none';
         statusDiv.style.display = 'block';

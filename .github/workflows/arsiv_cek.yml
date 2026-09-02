@@ -3,7 +3,7 @@ name: Altin Haritasi Arsiv Cekici
 on:
   workflow_dispatch: # Manuel çalıştırma
   schedule:
-    - cron: '0 5,7,9,11,13,15 * * *' # TSİ 08:00, 10:00, 12:00, 14:00, 16:00 ve 18:00 (UTC 05, 07, 09, 11, 13, 15)
+    - cron: '0 5,7,9,11,13,15 * * *' # TSİ 08:00, 10:00, 12:00, 14:00, 16:00 ve 18:00
 
 jobs:
   fetch-gold-data:
@@ -32,7 +32,7 @@ jobs:
 
           archive = []
 
-          # Var olan dosyayı oku (daha önce çekilenler korunsun)
+          # Var olan dosyayı oku
           if os.path.exists('altin_arsiv.json'):
               try:
                   with open('altin_arsiv.json', 'r', encoding='utf-8') as f:
@@ -41,7 +41,7 @@ jobs:
                   print(f'Dosya okuma hatasi: {e}')
                   archive = []
 
-          # Google Sheets'ten 'bingol' sekmesinin verilerini çek
+          # Google Sheets'ten veriyi çek
           sheet_url = 'https://sheets.googleapis.com/v4/spreadsheets/1M6jmgsZh3F7Oh_kM1fSwqPWmwiLpgZGjNR1MBR7SNF8/values/bingol!A1:C22?key=AIzaSyBCKfs_Vt3vyrPo54bOo68kGpe390Lom3A'
           
           try:
@@ -62,20 +62,11 @@ jobs:
                   if kur_alis is not None and kur_satis is not None:
                       today_str = datetime.now().strftime('%Y-%m-%d')
                       
-                      # Bugünün tarihi arşivde var mı kontrol et ve güncelle / ekle
+                      # Mantık: Eğer arşivde zaten bugün varsa GÜNCELLER (gün içi anlık fiyatlar ezilsin diye).
+                      # Ancak dün (01.09) bittiyse ve bugün ilk kez çalışıyorsa yeni satır olarak EKLER.
                       found = False
                       for item in archive:
-                          item_tarih = item['tarih']
-                          # Eski formatları da (GG-AA-YYYY) bugünün tarihiyle eşleşebilmesi için kontrol et
-                          normalized_item_date = item_tarih
-                          if '-' in item_tarih and len(item_tarih.split('-')[0]) != 4:
-                              try:
-                                  normalized_item_date = datetime.strptime(item_tarih, '%d-%m-%Y').strftime('%Y-%m-%d')
-                              except:
-                                  pass
-
-                          if normalized_item_date == today_str or item_tarih == today_str:
-                              item['tarih'] = today_str # Standart formata eşitle
+                          if item['tarih'] == today_str:
                               item['alis'] = kur_alis
                               item['satis'] = kur_satis
                               found = True
@@ -88,18 +79,18 @@ jobs:
                               'alis': kur_alis,
                               'satis': kur_satis
                           })
-                          print(f'EKLENDI [{today_str}]: Alis: {kur_alis} | Satis: {kur_satis}')
+                          print(f'YENI GUN EKLENDI [{today_str}]: Alis: {kur_alis} | Satis: {kur_satis}')
 
-                      # Tarih formatlarını güvenli şekilde parse edip sırala
+                      # Tarihe göre sırala
                       def parse_date(item):
                           t = item['tarih']
                           try:
-                              if '-' in t and len(t.split('-')[0]) == 4:
-                                  return datetime.strptime(t, '%Y-%m-%d')
-                              else:
-                                  return datetime.strptime(t, '%d-%m-%Y')
+                              return datetime.strptime(t, '%Y-%m-%d')
                           except:
-                              return datetime.min
+                              try:
+                                  return datetime.strptime(t, '%d-%m-%Y')
+                              except:
+                                  return datetime.min
 
                       archive.sort(key=parse_date)
 

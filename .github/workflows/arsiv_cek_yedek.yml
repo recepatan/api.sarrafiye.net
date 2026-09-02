@@ -112,3 +112,4 @@ jobs:
           git add altin_arsiv.json
           git commit -m "Google Sheets Bingol kur verisi arşive güncellendi" || exit 0
           git push
+ 

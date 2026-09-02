@@ -1,4 +1,4 @@
-name: Altin Haritasi Arsiv Cekici
+name:Sarrafiye.NET Arsiv Botu
 
 on:
   workflow_dispatch: # Manuel çalıştırma

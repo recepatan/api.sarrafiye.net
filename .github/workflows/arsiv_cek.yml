@@ -1,0 +1,104 @@
+name: Altin Arsiv Cekici
+
+on:
+  # 1. DIŞARIDAN TETİKLEME (cron-job.org üzerinden gelen sinyal için)
+  repository_dispatch:
+    types: [altin_arsiv_trigger]
+
+  # 2. MANUEL TETİKLEME
+  workflow_dispatch:
+
+jobs:
+  fetch-gold-data:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Git push yetkisi için kritik
+    steps:
+      - name: Depoyu Klonla
+        uses: actions/checkout@v3
+
+      - name: Python Ortamı Kur
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.12'
+
+      - name: Gerekli Paketleri Yükle
+        run: pip install requests
+
+      - name: Google Sheets Bingöl Kur Verisini Arşive Ekle
+        run: |
+          python -c "
+          import requests
+          import json
+          import os
+          from datetime import datetime
+
+          archive = []
+
+          # Var olan dosyayı oku
+          if os.path.exists('altin_arsiv.json'):
+              try:
+                  with open('altin_arsiv.json', 'r', encoding='utf-8') as f:
+                      archive = json.load(f)
+              except Exception as e:
+                  print(f'Dosya okuma hatasi: {e}')
+                  archive = []
+
+          # Google Sheets'ten veriyi çek
+          sheet_url = 'https://sheets.googleapis.com/v4/spreadsheets/1M6jmgsZh3F7Oh_kM1fSwqPWmwiLpgZGjNR1MBR7SNF8/values/bingol!A1:C22?key=AIzaSyBCKfs_Vt3vyrPo54bOo68kGpe390Lom3A'
+          
+          try:
+              res = requests.get(sheet_url, timeout=10)
+              if res.status_code == 200:
+                  data = res.json()
+                  values = data.get('values', [])
+                  
+                  kur_alis = None
+                  kur_satis = None
+
+                  for row in values:
+                      if len(row) > 0 and row[0].strip().lower() == 'kur':
+                          kur_alis = float(str(row[1]).replace(',', '.'))
+                          kur_satis = float(str(row[2]).replace(',', '.'))
+                          break
+
+                  if kur_alis is not None and kur_satis is not None:
+                      now_str = datetime.now().strftime('%Y-%m-%d %H:%M')
+                      
+                      # Yeni kaydı direkt ekle (Günde 6 farklı saat için her tetiklendiğinde yeni satır eklenir)
+                      archive.append({
+                          'tarih': now_str,
+                          'alis': kur_alis,
+                          'satis': kur_satis
+                      })
+                      print(f'YENI KAYIT EKLENDI [{now_str}]: Alis: {kur_alis} | Satis: {kur_satis}')
+
+                      def parse_date(item):
+                          t = item['tarih']
+                          for fmt in ('%Y-%m-%d %H:%M', '%Y-%m-%d', '%d-%m-%Y'):
+                              try:
+                                  return datetime.strptime(t, fmt)
+                              except ValueError:
+                                  continue
+                          return datetime.min
+
+                      archive.sort(key=parse_date)
+
+                      with open('altin_arsiv.json', 'w', encoding='utf-8') as f:
+                          json.dump(archive, f, ensure_ascii=False, indent=2)
+                      print(f'ISLEM TAMAMLANDI. Toplam {len(archive)} kayıt arşivde mevcut.')
+                  else:
+                      print('Hata: Google Sheets verilerinde KUR satırı bulunamadı.')
+              else:
+                  print(f'Google Sheets API hatasi: HTTP {res.status_code}')
+          except Exception as e:
+              print(f'Islem sirasinda hata olustu: {e}')
+          "
+
+      - name: Değişiklikleri GitHub'a Kaydet
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add altin_arsiv.json
+          git commit -m "Bingol kur verisi arşive saatli olarak eklendi" || exit 0
+          git push

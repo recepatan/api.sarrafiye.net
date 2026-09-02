@@ -1,4 +1,4 @@
-name: Altin Haritasi Arsiv Cekici
+name: Altin Arsiv Cekici
 
 on:
   # 1. DIŞARIDAN TETİKLEME (cron-job.org üzerinden gelen sinyal için)

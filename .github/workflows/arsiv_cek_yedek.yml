@@ -1,9 +1,9 @@
-name: Altin Arsiv Cekici
+name: Altin Arsiv Cekicidur
 
 on:
   # 1. DIŞARIDAN TETİKLEME (cron-job.org üzerinden gelen sinyal için)
   repository_dispatch:
-    types: [altin_arsiv_trigger]
+    types: [altin_arsiv_triggerdur]
 
   # 2. MANUEL TETİKLEME
   workflow_dispatch:

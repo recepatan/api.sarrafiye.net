@@ -1,18 +1,15 @@
 name: Altin Arsiv Cekici
 
 on:
-  # 1. DIŞARIDAN TETİKLEME (cron-job.org üzerinden gelen sinyal için)
   repository_dispatch:
     types: [altin_arsiv_trigger]
-
-  # 2. MANUEL TETİKLEME
   workflow_dispatch:
 
 jobs:
   fetch-gold-data:
     runs-on: ubuntu-latest
     permissions:
-      contents: write # Git push yetkisi için kritik
+      contents: write
     steps:
       - name: Depoyu Klonla
         uses: actions/checkout@v3
@@ -35,7 +32,6 @@ jobs:
 
           archive = []
 
-          # Var olan dosyayı oku
           if os.path.exists('altin_arsiv.json'):
               try:
                   with open('altin_arsiv.json', 'r', encoding='utf-8') as f:
@@ -44,7 +40,6 @@ jobs:
                   print(f'Dosya okuma hatasi: {e}')
                   archive = []
 
-          # Google Sheets'ten veriyi çek
           sheet_url = 'https://sheets.googleapis.com/v4/spreadsheets/1M6jmgsZh3F7Oh_kM1fSwqPWmwiLpgZGjNR1MBR7SNF8/values/bingol!A1:C22?key=AIzaSyBCKfs_Vt3vyrPo54bOo68kGpe390Lom3A'
           
           try:
@@ -63,7 +58,6 @@ jobs:
                           break
 
                   if kur_alis is not None and kur_satis is not None:
-                      # Türkiye saati
                       tr_time = datetime.now(timezone.utc) + timedelta(hours=3)
                       tarih_str = tr_time.strftime('%Y-%m-%d')
                       saat_str = tr_time.strftime('%H:%M')
@@ -79,7 +73,7 @@ jobs:
                                   continue
                           return datetime.min
 
-                      # 1. Yeni veriyi ekle (tarih ve saat ayrı)
+                      # 1. Yeni veriyi ekle
                       archive.append({
                           'tarih': tarih_str,
                           'saat': saat_str,
@@ -87,24 +81,41 @@ jobs:
                           'satis': kur_satis
                       })
 
-                      # 2. TEMİZLİK MANTIĞI: Aynı güne ait kayıt varsa en son saati bırak
-                      daily_latest = {}
-                      for item in archive:
-                          day_str = item.get('tarih', '')
-                          if day_str not in daily_latest:
-                              daily_latest[day_str] = item
-                          else:
-                              existing_dt = parse_date(daily_latest[day_str])
-                              current_dt = parse_date(item)
-                              if current_dt > existing_dt:
-                                  daily_latest[day_str] = item
+                      # 2. 30 GÜNLÜK KAYAN TEMİZLİK MANTIĞI:
+                      # - Bugün dahil son 30 güne ait TÜM saatli veriler saklanır.
+                      # - 30 günden daha eski tarihlere ait birden fazla kayıt varsa sadece en son saat bırakılır.
+                      today_date = tr_time.date()
+                      threshold_date = today_date - timedelta(days=30)
 
-                      archive = list(daily_latest.values())
+                      old_days = {}
+                      recent_items = []
+
+                      for item in archive:
+                          d_str = item.get('tarih', '')
+                          try:
+                              item_date = datetime.strptime(d_str, '%Y-%m-%d').date()
+                          except ValueError:
+                              item_date = today_date
+
+                          # Eğer tarih 30 günden eski ise eski günler havuzuna at (tek saate indireceğiz)
+                          if item_date < threshold_date:
+                              if d_str not in old_days:
+                                  old_days[d_str] = item
+                              else:
+                                  existing_dt = parse_date(old_days[d_str])
+                                  current_dt = parse_date(item)
+                                  if current_dt > existing_dt:
+                                      old_days[d_str] = item
+                          else:
+                              # Son 30 gün içerisindeyse TÜM saatleri koru
+                              recent_items.append(item)
+
+                      archive = list(old_days.values()) + recent_items
                       archive.sort(key=parse_date)
 
                       with open('altin_arsiv.json', 'w', encoding='utf-8') as f:
                           json.dump(archive, f, ensure_ascii=False, indent=2)
-                      print(f'ISLEM TAMAMLANDI. Toplam gün bazlı {len(archive)} kayıt arşivde mevcut.')
+                      print(f'ISLEM TAMAMLANDI. 30 günlük kayan temizlik uygulandı, toplam kayıt: {len(archive)}')
                   else:
                       print('Hata: Google Sheets verilerinde KUR satırı bulunamadı.')
               else:
@@ -118,5 +129,5 @@ jobs:
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
           git add altin_arsiv.json
-          git commit -m "Tarih ve saat alanları ayrıldı" || exit 0
+          git commit -m "Son 30 günün saatleri korunuyor, 30 günden eskiler tek saate indirgeniyor" || exit 0
           git push

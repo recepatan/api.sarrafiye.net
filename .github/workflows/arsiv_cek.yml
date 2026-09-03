@@ -31,7 +31,7 @@ jobs:
           import requests
           import json
           import os
-          from datetime import datetime
+          from datetime import datetime, timedelta, timezone
 
           archive = []
 
@@ -63,16 +63,10 @@ jobs:
                           break
 
                   if kur_alis is not None and kur_satis is not None:
-                      now_str = datetime.now().strftime('%Y-%m-%d %H:%M')
+                      # Türkiye saatini almak için UTC'ye 3 saat ekliyoruz
+                      tr_time = datetime.now(timezone.utc) + timedelta(hours=3)
+                      now_str = tr_time.strftime('%Y-%m-%d %H:%M')
                       
-                      # Yeni kaydı direkt ekle (Günde 6 farklı saat için her tetiklendiğinde yeni satır eklenir)
-                      archive.append({
-                          'tarih': now_str,
-                          'alis': kur_alis,
-                          'satis': kur_satis
-                      })
-                      print(f'YENI KAYIT EKLENDI [{now_str}]: Alis: {kur_alis} | Satis: {kur_satis}')
-
                       def parse_date(item):
                           t = item['tarih']
                           for fmt in ('%Y-%m-%d %H:%M', '%Y-%m-%d', '%d-%m-%Y'):
@@ -82,11 +76,31 @@ jobs:
                                   continue
                           return datetime.min
 
+                      # 1. Yeni veriyi ekle
+                      archive.append({
+                          'tarih': now_str,
+                          'alis': kur_alis,
+                          'satis': kur_satis
+                      })
+
+                      # 2. TEMİZLİK MANTIĞI: Aynı güne ait birden fazla kayıt varsa sadece en sonuncusunu bırak
+                      daily_latest = {}
+                      for item in archive:
+                          dt = parse_date(item)
+                          day_str = dt.strftime('%Y-%m-%d')
+                          if day_str not in daily_latest:
+                              daily_latest[day_str] = item
+                          else:
+                              existing_dt = parse_date(daily_latest[day_str])
+                              if dt > existing_dt:
+                                  daily_latest[day_str] = item
+
+                      archive = list(daily_latest.values())
                       archive.sort(key=parse_date)
 
                       with open('altin_arsiv.json', 'w', encoding='utf-8') as f:
                           json.dump(archive, f, ensure_ascii=False, indent=2)
-                      print(f'ISLEM TAMAMLANDI. Toplam {len(archive)} kayıt arşivde mevcut.')
+                      print(f'ISLEM TAMAMLANDI ve TEMIZLENDI. Toplam gün bazlı {len(archive)} kayıt arşivde mevcut.')
                   else:
                       print('Hata: Google Sheets verilerinde KUR satırı bulunamadı.')
               else:
@@ -100,5 +114,5 @@ jobs:
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
           git add altin_arsiv.json
-          git commit -m "Bingol kur verisi arşive saatli olarak eklendi" || exit 0
+          git commit -m "Bingol kur verisi TR saatine gore arşive eklendi ve temizlendi" || exit 0
           git push

@@ -130,5 +130,5 @@ jobs:
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
           git add altin_arsiv.json
-          git commit -m "Tarih formatı GG-AA-YYYY olarak güncellendi ve sıralama mantığı uyarlandı" || exit 0
+          git commit -m "JSON Arsivi Guncellendi." || exit 0
           git push

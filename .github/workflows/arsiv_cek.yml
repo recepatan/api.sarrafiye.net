@@ -59,14 +59,14 @@ jobs:
 
                   if kur_alis is not None and kur_satis is not None:
                       tr_time = datetime.now(timezone.utc) + timedelta(hours=3)
-                      tarih_str = tr_time.strftime('%Y-%m-%d')
+                      tarih_str = tr_time.strftime('%d-%m-%Y')
                       saat_str = tr_time.strftime('%H:%M')
                       
                       def parse_date(item):
                           t = item.get('tarih', '')
                           s = item.get('saat', '00:00')
                           full_str = f'{t} {s}'
-                          for fmt in ('%Y-%m-%d %H:%M', '%Y-%m-%d'):
+                          for fmt in ('%d-%m-%Y %H:%M', '%d-%m-%Y', '%Y-%m-%d %H:%M', '%Y-%m-%d'):
                               try:
                                   return datetime.strptime(full_str.strip(), fmt)
                               except ValueError:
@@ -82,8 +82,6 @@ jobs:
                       })
 
                       # 2. 30 GÜNLÜK KAYAN TEMİZLİK MANTIĞI:
-                      # - Bugün dahil son 30 güne ait TÜM saatli veriler saklanır.
-                      # - 30 günden daha eski tarihlere ait birden fazla kayıt varsa sadece en son saat bırakılır.
                       today_date = tr_time.date()
                       threshold_date = today_date - timedelta(days=30)
 
@@ -92,10 +90,13 @@ jobs:
 
                       for item in archive:
                           d_str = item.get('tarih', '')
-                          try:
-                              item_date = datetime.strptime(d_str, '%Y-%m-%d').date()
-                          except ValueError:
-                              item_date = today_date
+                          item_date = today_date
+                          for fmt in ('%d-%m-%Y', '%Y-%m-%d'):
+                              try:
+                                  item_date = datetime.strptime(d_str, fmt).date()
+                                  break
+                              except ValueError:
+                                  continue
 
                           # Eğer tarih 30 günden eski ise eski günler havuzuna at (tek saate indireceğiz)
                           if item_date < threshold_date:
@@ -129,5 +130,5 @@ jobs:
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
           git add altin_arsiv.json
-          git commit -m "Son 30 günün saatleri korunuyor, 30 günden eskiler tek saate indirgeniyor" || exit 0
+          git commit -m "Tarih formatı GG-AA-YYYY olarak güncellendi ve sıralama mantığı uyarlandı" || exit 0
           git push

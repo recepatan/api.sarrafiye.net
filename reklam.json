@@ -1,9 +1,9 @@
 {
-  "version": "1.0",
-  "ads": {
-    "ad_head": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script><script>var scriptUrl = window.innerWidth <= 768 ? 'https://ad.adhouse.pro/283.js' : 'https://ad.adhouse.pro/284.js'; var s = document.createElement('script'); s.src = scriptUrl; document.currentScript.parentNode.appendChild(s);</script>",
-    "ad_kutu2": "<script>var adCode = window.innerWidth <= 768 ? '<!-- Admatic STANDARD ads START --><ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[300, 250]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"><\\/script><!-- Admatic STANDARD ads END -->' : '<!-- Admatic INPAGE ads START --><ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"995718032\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"><\\/script><!-- Admatic INPAGE ads END -->'; var range = document.createRange(); range.selectNode(document.getElementsByTagName(\"script\")[0]); var fragment = range.createContextualFragment(adCode); document.currentScript.parentNode.appendChild(fragment);</script>",
-    "ad_mobile_2": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[320, 100]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>",
-    "ad_mobile_3": "<script src=\"https://ad.adhouse.pro/286.js\"></script>"
-  }
+"version": "1.0",
+"ads": {
+"ad_head": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script><script>var scriptUrl = window.innerWidth <= 768 ? 'https://ad.adhouse.pro/283.js' : 'https://ad.adhouse.pro/284.js'; var s = document.createElement('script'); s.src = scriptUrl; document.currentScript.parentNode.appendChild(s);</script>",
+"ad_kutu2": "<script>document.write(window.innerWidth <= 768 ? '<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[300, 250]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"><\\/script>' : '<!-- Admatic INPAGE ads START --><ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"995718032\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"><\\/script><!-- Admatic INPAGE ads END -->');</script>",
+"ad_mobile_2": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[320, 100]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>",
+"ad_mobile_3": "<script src=\"https://ad.adhouse.pro/286.js\"></script>"
+}
 }

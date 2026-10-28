@@ -7,7 +7,7 @@
 
 "ads": {
 
-"ad_head": "<script>var scriptUrl = window.innerWidth <= 768 ? 'https://ad.adhouse.pro/283.js' : 'https://ad.adhouse.pro/284.js'; var s = document.createElement('script'); s.src = scriptUrl; document.currentScript.parentNode.appendChild(s);</script>",
+"ad_head": "<script src="https://ad.adhouse.pro/282.js"></script><script>var scriptUrl = window.innerWidth <= 768 ? 'https://ad.adhouse.pro/283.js' : 'https://ad.adhouse.pro/284.js'; var s = document.createElement('script'); s.src = scriptUrl; document.currentScript.parentNode.appendChild(s);</script>",
 
 "ad_kutu2": "<script src=\"https://ad.adhouse.pro/286.js\"></script>",
   

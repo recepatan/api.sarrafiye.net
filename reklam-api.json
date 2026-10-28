@@ -1,0 +1,22 @@
+{
+  "status": "success",
+  "updated_at": "2026-03-30",
+  "ads": {
+    "ad_head": "<script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>",
+    "desktop": {
+      "sticky": "<script src=\"https://ad.adhouse.pro/284.js\"></script>",
+      "masthead": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"421305892\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>",
+      "standard": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[300, 250]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>",
+      "footer": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"821116369\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>"
+    },
+    "mobile": {
+      "sticky": "<script src=\"https://ad.adhouse.pro/283.js\"></script>",
+      "interstitial": "<script src=\"https://ad.adhouse.pro/282.js\"></script>",
+      "inpage": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"995718032\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>",
+      "standard": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[300, 250]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>"
+    },
+    "global": {
+      "backfill": "<script type=\"text/javascript\" async src=\"https://static.cdn.admatic.com.tr/dist/gpt.min.js?id=NID-7998141991\"></script>"
+    }
+  }
+}

@@ -3,7 +3,8 @@
 
 "ads": {
 
-"ad_head": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"536142374\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script><script>var scriptUrl = window.innerWidth <= 768 ? 'https://ad.adhouse.pro/283.js' : 'https://ad.adhouse.pro/284.js'; var s = document.createElement('script'); s.src = scriptUrl; document.currentScript.parentNode.appendChild(s);</script>",
+
+"ad_head": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"861232397\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script><script>var scriptUrl = window.innerWidth <= 768 ? 'https://ad.adhouse.pro/283.js' : 'https://ad.adhouse.pro/284.js'; var s = document.createElement('script'); s.src = scriptUrl; document.currentScript.parentNode.appendChild(s);</script>",
 
 "ad_kutu2": "<script src=\"https://ad.adhouse.pro/286.js\"></script>",
   

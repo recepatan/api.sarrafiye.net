@@ -3,7 +3,7 @@
 
 "ads": {
 
-"ad_head": "<script>window.addEventListener('load', function() { setTimeout(function() { var scriptUrl = window.innerWidth <= 768 ? 'https://ad.adhouse.pro/283.js' : 'https://ad.adhouse.pro/284.js'; var s = document.createElement('script'); s.src = scriptUrl; document.head.appendChild(s); var s2 = document.createElement('script'); s2.src = 'https://ad.adhouse.pro/282.js'; document.head.appendChild(s2); }, 30000); });</script>"
+"ad_head": "<script>window.addEventListener('load', function() { setTimeout(function() { var scriptUrl = window.innerWidth <= 768 ? 'https://ad.adhouse.pro/283.js' : 'https://ad.adhouse.pro/284.js'; var s = document.createElement('script'); s.src = scriptUrl; document.head.appendChild(s); var s2 = document.createElement('script'); s2.src = 'https://ad.adhouse.pro/282.js'; document.head.appendChild(s2); }, 3000); });</script>"
   
 "ad_head2": "<script>var scriptUrl = window.innerWidth <= 768 ? 'https://ad.adhouse.pro/283.js' : 'https://ad.adhouse.pro/284.js'; var s = document.createElement('script'); s.src = scriptUrl; document.currentScript.parentNode.appendChild(s);</script>",
 

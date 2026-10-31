@@ -2,7 +2,7 @@
   "version": "sarrafiye.net reklam sistemi v2.0",
   "ads": {
     "admatic_backfill": { "status": "active", "category": "global", "code": "<script type=\"text/javascript\" async src=\"https://static.cdn.admatic.com.tr/dist/gpt.min.js?id=NID-7998141991\"></script>" },
-    "admatic_auto": { "status": "active", "category": "auto", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
+    "admatic_auto": { "status": "passive", "category": "auto", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
     
     "admatic_fullpage": { "status": "active", "category": "fullscreen", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"861232397\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
     "admatic_interstitial": { "status": "active", "category": "fullscreen", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"536142374\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },

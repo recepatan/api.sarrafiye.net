@@ -1,29 +1,31 @@
 {
-  "status": "success",
-  "updated_at": "2026-03-30",
+  "version": "sarrafiye.net reklam sistemi v2.0",
   "ads": {
-    "ad_head": {
-      "admatic_auto": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>",
-      "adhouse_interstitial": "<script src=\"https://ad.adhouse.pro/282.js\"></script>"
-    },
-    "ad_head2": {
-      "mobile_sticky": "<script src=\"https://ad.adhouse.pro/283.js\"></script>",
-      "desktop_sticky": "<script src=\"https://ad.adhouse.pro/284.js\"></script>"
-    },
-    "desktop": {
-      "masthead": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"421305892\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>",
-      "standard": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[300, 250]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>",
-      "box_336": "<script src=\"https://ad.adhouse.pro/286.js\"></script>",
-      "inpage": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"995718032\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>"
-    },
-    "mobile": {
-      "standard": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[300, 250]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>",
-      "imageplus": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"295462127\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>",
-      "box_336": "<script src=\"https://ad.adhouse.pro/286.js\"></script>",
-      "inpage": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"995718032\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>"
-    },
-    "global": {
-      "backfill": "<script type=\"text/javascript\" async src=\"https://static.cdn.admatic.com.tr/dist/gpt.min.js?id=NID-7998141991\"></script>"
-    }
+    "admatic_backfill": { "status": "active", "category": "global", "code": "<script type=\"text/javascript\" async src=\"https://static.cdn.admatic.com.tr/dist/gpt.min.js?id=NID-7998141991\"></script>" },
+    "admatic_auto": { "status": "active", "category": "auto", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
+    
+    "admatic_fullpage": { "status": "active", "category": "fullscreen", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"861232397\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
+    "admatic_interstitial": { "status": "active", "category": "fullscreen", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"536142374\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
+    "adhouse_mobil_instertitial": { "status": "active", "category": "fullscreen", "code": "<script src=\"https://ad.adhouse.pro/282.js\"></script>" },
+
+    "admatic_inpage": { "status": "active", "category": "content", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"995718032\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
+    "admatic_footer": { "status": "active", "category": "footer", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"821116369\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
+    "admatic_scroll": { "status": "active", "category": "scroll", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"778130932\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
+    "admatic_masthead": { "status": "active", "category": "masthead", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"421305892\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
+    "admatic_imageplus": { "status": "active", "category": "imageplus", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"295462127\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
+  
+    "admatic_320x480": { "status": "active", "category": "box", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[320, 480]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
+    "admatic_320x100": { "status": "active", "category": "box", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[320, 100]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
+    "admatic_300x250": { "status": "active", "category": "box", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[300, 250]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
+    "admatic_300x600": { "status": "active", "category": "box", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[300, 600]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
+    "admatic_336x280": { "status": "active", "category": "box", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[336, 280]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
+    "admatic_320x50": { "status": "active", "category": "box", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[320, 50]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
+    "admatic_300x50": { "status": "active", "category": "box", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[300, 50]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
+    "admatic_300x100": { "status": "active", "category": "box", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[300, 100]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
+    "admatic_728x90": { "status": "active", "category": "box", "code": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17edal398bcea85b3c\" data-ad-size=\"[[728, 90]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>" },
+
+    "adhouse_mobil_sticky": { "status": "active", "category": "sticky", "code": "<script src=\"https://ad.adhouse.pro/283.js\"></script>" },
+    "adhouse_masaustu_sticky": { "status": "active", "category": "sticky", "code": "<script src=\"https://ad.adhouse.pro/284.js\"></script>" },
+    "adhouse_336x280": { "status": "active", "category": "box", "code": "<script src=\"https://ad.adhouse.pro/286.js\"></script>" }
   }
 }

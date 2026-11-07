@@ -2,8 +2,10 @@
   "version": "sarrafiye.net reklam sistemi v1.0",
   "ads": {
     "ad_head": "<script>\n  if (window.innerWidth <= 768) {\n    var s = document.createElement('script');\n    s.src = 'https://ad.adhouse.pro/283.js';\n    document.currentScript.parentNode.appendChild(s);\n  } else {\n    var s = document.createElement('script');\n    s.src = 'https://ad.adhouse.pro/284.js';\n    document.currentScript.parentNode.appendChild(s);\n  }\n</script>",
+
+"ad_kutu2": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[300, 250]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>",
+
     "ad_mobile_2": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[320, 100]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>",
-    "ad_kutu2": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[300, 250]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>",
     "ad_mobile_3": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[336, 280]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>",
     
     "admatic_backfill": "<script type=\"text/javascript\" async src=\"https://static.cdn.admatic.com.tr/dist/gpt.min.js?id=NID-7998141991\"></script>",

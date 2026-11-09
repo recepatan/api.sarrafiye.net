@@ -5,7 +5,7 @@
 
     "ad_kutu2": "<div id=\"ad_kutu2_container\"></div><script>\n  var container = document.getElementById('ad_kutu2_container');\n  if (container) {\n    if (window.innerWidth <= 768) {\n      container.innerHTML = '<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[320, 50]]\" class=\"adm-ads-area\"></ins>';\n    } else {\n      container.innerHTML = '<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-type-id=\"995718032\" class=\"adm-ads-area\"></ins>';\n    }\n    var s = document.createElement('script');\n    s.type = 'text/javascript';\n    s.src = 'https://static.cdn.admatic.com.tr/showad/showad.min.js';\n    container.appendChild(s);\n  }\n</script>",
     
-    "ad_mobile_2": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[320, 50]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>",
+    "ad_mobile_2": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[320, 100]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>",
     "ad_mobile_3": "<ins data-publisher=\"adm-pub-7998141991\" data-ad-network=\"68fb6b17eda7398bcea85b3c\" data-ad-size=\"[[336, 280]]\" class=\"adm-ads-area\"></ins><script type=\"text/javascript\" src=\"https://static.cdn.admatic.com.tr/showad/showad.min.js\"></script>",
     
     "admatic_backfill": "<script type=\"text/javascript\" async src=\"https://static.cdn.admatic.com.tr/dist/gpt.min.js?id=NID-7998141991\"></script>",

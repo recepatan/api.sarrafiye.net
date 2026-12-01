@@ -28,6 +28,7 @@ jobs:
           import requests
           import json
           import os
+          import math
           from datetime import datetime, timedelta, timezone
 
           archive = []
@@ -52,12 +53,25 @@ jobs:
                   kur_satis = None
 
                   for row in values:
-                      if len(row) > 0 and row[0].strip().lower() == 'kur':
-                          kur_alis = float(str(row[1]).replace(',', '.'))
-                          kur_satis = float(str(row[2]).replace(',', '.'))
+                      if len(row) >= 3 and str(row[0]).strip().lower() == 'kur':
+                          alis_ham = str(row[1]).strip().replace(',', '.')
+                          satis_ham = str(row[2]).strip().replace(',', '.')
+                          if alis_ham and satis_ham:
+                              try:
+                                  kur_alis = float(alis_ham)
+                                  kur_satis = float(satis_ham)
+                              except ValueError:
+                                  print(f'Gecersiz sayi formati tespit edildi: alis={alis_ham}, satis={satis_ham}')
+                                  kur_alis = None
+                                  kur_satis = None
                           break
 
-                  if kur_alis is not None and kur_satis is not None:
+                  # Veri None ise, 0 veya negatifse ya da NaN/Inf ise pas geç
+                  if (
+                      kur_alis is not None and kur_satis is not None
+                      and math.isfinite(kur_alis) and math.isfinite(kur_satis)
+                      and kur_alis > 0 and kur_satis > 0
+                  ):
                       tr_time = datetime.now(timezone.utc) + timedelta(hours=3)
                       tarih_str = tr_time.strftime('%d-%m-%Y')
                       saat_str = tr_time.strftime('%H:%M')
@@ -118,7 +132,7 @@ jobs:
                           json.dump(archive, f, ensure_ascii=False, indent=2)
                       print(f'ISLEM TAMAMLANDI. 30 günlük kayan temizlik uygulandı, toplam kayıt: {len(archive)}')
                   else:
-                      print('Hata: Google Sheets verilerinde KUR satırı bulunamadı.')
+                      print(f'Pas gecildi: Gecersiz veya sifir kur verisi (alis={kur_alis}, satis={kur_satis}).')
               else:
                   print(f'Google Sheets API hatasi: HTTP {res.status_code}')
           except Exception as e:

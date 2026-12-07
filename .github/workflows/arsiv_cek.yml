@@ -41,7 +41,7 @@ jobs:
                   print(f'Dosya okuma hatasi: {e}')
                   archive = []
 
-          sheet_url = 'https://sheets.googleapis.com/v4/spreadsheets/1M6jmgsZh3F7Oh_kM1fSwqPWmwiLpgZGjNR1MBR7SNF8/values/bingol!A1:C22?key=AIzaSyBCKfs_Vt3vyrPo54bOo68kGpe390Lom3A'
+          sheet_url = 'https://ayarlar.bingolder.com'
           
           try:
               res = requests.get(sheet_url, timeout=10)

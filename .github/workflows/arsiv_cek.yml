@@ -41,7 +41,7 @@ jobs:
                   print(f'Dosya okuma hatasi: {e}')
                   archive = []
 
-          sheet_url = 'https://ayarlar.bingolder.com'
+          sheet_url = 'https://ayarlar-fiyat.bingolder.com'
           
           try:
               res = requests.get(sheet_url, timeout=10)
